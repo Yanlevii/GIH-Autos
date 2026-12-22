@@ -172,7 +172,7 @@ tr.salvo td{animation:salvo 1.8s var(--ease)}
 
 /* dica em cima do ícone */
 .pn [data-dica]{position:relative}
-@media (hover:hover){
+@media (hover:hover) and (min-width:900px){
   .pn [data-dica]::after{content:attr(data-dica);position:absolute;z-index:80;left:50%;bottom:calc(100% + 8px);inset-inline:auto;transform:translate(-50%,4px);width:max-content;height:auto;max-width:220px;margin:0;padding:8px 11px;border:0;border-radius:9px;background:#e9eef3;color:#0b1526;font:600 13px/1.2 var(--body);letter-spacing:0;text-transform:none;white-space:nowrap;box-shadow:0 10px 24px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;left:50%}
   .pn [data-dica]:hover::after,.pn [data-dica]:focus-visible::after{opacity:1;transform:translate(-50%,0);transition-delay:.25s}
   .pn-tb .ac [data-dica]:last-child::after{left:auto;right:0;transform:translate(0,4px)}
