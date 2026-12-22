@@ -651,8 +651,10 @@ body.has-bb .ftr{padding-bottom:110px}
    Revisão A a Z (dez/2026, 2ª rodada)
    ========================================================= */
 /* foto inteira: quando não é 4:3, ela mesma desfocada preenche o fundo */
-.card .ph img.inteira,.gal-main img.inteira{object-fit:contain}
-.card .ph.com-fundo::before,.gal-main.com-fundo::before{inset:-24px;background:var(--fundo) center/cover;filter:blur(18px) brightness(.5) saturate(1.1);animation:none}
+.card .ph img.inteira,.gal-main img.inteira{object-fit:contain;
+  -webkit-mask-image:linear-gradient(var(--lado),transparent var(--sobra),#000 calc(var(--sobra) + 9%),#000 calc(91% - var(--sobra)),transparent calc(100% - var(--sobra)));
+  mask-image:linear-gradient(var(--lado),transparent var(--sobra),#000 calc(var(--sobra) + 9%),#000 calc(91% - var(--sobra)),transparent calc(100% - var(--sobra)))}
+.card .ph.com-fundo::before,.gal-main.com-fundo::before{inset:-24px;background:var(--fundo) center/cover;filter:blur(22px) brightness(.42) saturate(1.25);animation:none}
 .card:hover .ph img.inteira{transform:none}
 
 /* selo de carro recém-cadastrado */
@@ -663,6 +665,18 @@ body.has-bb .ftr{padding-bottom:110px}
 .card.chega,.grid.chega>*{animation:chega .4s var(--ease)}
 @keyframes chega{from{opacity:0;transform:translateY(10px)}}
 #achar-box.troca>*{animation:chega .35s var(--ease)}
+
+/* margem lateral das seções (faltava no celular: tudo encostava na borda) */
+.band.wrap,.hl.wrap{padding-left:var(--gut);padding-right:var(--gut)}
+@media (max-width:640px){
+  #estoque .filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:calc(var(--gut)*-1);padding-inline:var(--gut)}
+  #estoque .filters::-webkit-scrollbar{display:none}
+  #estoque .chip{flex:none;height:44px}
+  #estoque .toolbar{gap:12px;margin-bottom:18px;padding-bottom:14px}
+}
+/* na abertura já existe o botão do WhatsApp: o flutuante entra depois dela */
+.wa-float{transition:transform .4s var(--spring),opacity .3s}
+.wa-float.fora{transform:scale(0);opacity:0;pointer-events:none}
 
 /* carros logo depois da busca, com respiro certo */
 #estoque .shead{margin-bottom:24px}

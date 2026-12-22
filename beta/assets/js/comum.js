@@ -36,9 +36,14 @@
      com ela mesma desfocada no fundo, em vez de cortada. */
   function encaixa(i) {
     const box = i.closest('.ph,.gal-main'); if (!box || !i.naturalWidth) return;
-    const outro = Math.abs(i.naturalWidth / i.naturalHeight / (4 / 3) - 1) > 0.05;
+    const r = i.naturalWidth / i.naturalHeight / (4 / 3), outro = Math.abs(r - 1) > 0.05;
     i.classList.toggle('inteira', outro);
-    if (outro) box.style.setProperty('--fundo', `url("${i.currentSrc || i.src}")`);
+    if (outro) {
+      box.style.setProperty('--fundo', `url("${i.currentSrc || i.src}")`);
+      /* as bordas da foto se dissolvem no fundo, sem linha de corte */
+      i.style.setProperty('--lado', r > 1 ? 'to bottom' : 'to right');
+      i.style.setProperty('--sobra', (r > 1 ? (1 - 1 / r) * 50 : (1 - r) * 50).toFixed(2) + '%');
+    }
     box.classList.toggle('com-fundo', outro);
   }
 

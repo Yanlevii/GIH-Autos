@@ -488,6 +488,7 @@
     requestAnimationFrame(() => {
       const y = scrollY, h = document.documentElement.scrollHeight - innerHeight;
       $('#progress i').style.transform = `scaleX(${h > 0 ? y / h : 0})`;
+      const wf = $('.wa-float'); if (wf) wf.classList.toggle('fora', app.dataset.view === 'home' && y < innerHeight * 0.5);
       const hdr = $('#hdr');
       if (hdr) { hdr.classList.toggle('solid', y > 40); hdr.classList.toggle('hide', y > 500 && y > lastY && !$('#mnav.on')); }
       if (!RM) {
