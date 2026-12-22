@@ -273,7 +273,10 @@
   /* ---------------- horário ---------------- */
   // 0=domingo … 6=sábado → [abre, fecha] em horas; ajuste junto com LOJA.horario
   const EXP = L.expediente || { 1: [8, 18], 2: [8, 18], 3: [8, 18], 4: [8, 18], 5: [8, 18], 6: [8, 13] };
-  function abertoAgora() { const d = new Date(), e = EXP[d.getDay()]; const h = d.getHours() + d.getMinutes() / 60; return !!e && h >= e[0] && h < e[1]; }
+  /* feriados fixos (nacionais, Ceará e Fortaleza): sem agendamento nesses dias */
+  const FERIADOS = L.feriados || ['01-01', '03-19', '03-25', '04-21', '05-01', '08-15', '09-07', '10-12', '11-02', '11-15', '11-20', '12-25'];
+  const feriado = d => FERIADOS.includes(String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'));
+  function abertoAgora() { const d = new Date(), e = feriado(d) ? null : EXP[d.getDay()]; const h = d.getHours() + d.getMinutes() / 60; return !!e && h >= e[0] && h < e[1]; }
 
   /* ---------------- HOME ---------------- */
   function home() {
@@ -408,7 +411,7 @@
     const tem360 = m.frames360 && m.frames360.length > 1;
     const spec = [['Marca', m.marca], ['Modelo', m.modelo], ['Versão', m.versao], ['Ano', m.ano], ['Quilometragem', num(m.km) + ' km'], ['Motor', m.motor], ['Câmbio', m.cambio], ['Combustível', m.combustivel], ['Categoria', EST[m.estilo].nome], ['Cor', m.cor], ['Portas', m.portas], ['Final da placa', m.placa]];
     const nome = `${m.marca} ${m.modelo} ${m.versao} ${m.ano}`;
-    const dias = []; for (let i = 1; dias.length < 6; i++) { const d = new Date(); d.setDate(d.getDate() + i); if (EXP[d.getDay()]) dias.push(d); }
+    const dias = []; for (let i = 1; dias.length < 6 && i < 40; i++) { const d = new Date(); d.setDate(d.getDate() + i); if (EXP[d.getDay()] && !feriado(d)) dias.push(d); }
 
     return header() + `<main class="wrap">
       <nav class="crumbs" aria-label="Você está em"><a href="#/">Início</a><i></i><a href="#/sec/estoque">Estoque</a><i></i><button data-a="goestilo" data-v="${m.estilo}">${EST[m.estilo].nome}</button><i></i><span style="color:var(--txt)">${esc(m.marca + ' ' + m.modelo)}</span></nav>

@@ -588,7 +588,8 @@ main [id]{scroll-margin-top:84px}
 @media (max-aspect-ratio:1/1){.hero-bg{background-size:cover!important;animation:none!important}}
 
 /* troca de página */
-#app.enter{animation:pagein .55s var(--ease) both}
+/* só o <main> anima: o cabeçalho e a barra fixa ficam presos na tela */
+#app.enter>main{animation:pagein .55s var(--ease)}
 @keyframes pagein{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 
 /* fotos com esqueleto brilhando enquanto carregam */

@@ -281,10 +281,14 @@
     requestAnimationFrame(() => $$('.stg', app).forEach(el => el.classList.add('in')));
   }
   function enter() { app.classList.remove('enter'); void app.offsetWidth; app.classList.add('enter'); }
+  let pular = false;
   addEventListener('hashchange', () => {
-    if (dirty && E && !location.hash.startsWith('#/carro/') && !confirm('Sair sem salvar as mudanças deste carro?')) { history.back(); return; }
+    if (pular) { pular = false; return; }
+    if (dirty && E && !location.hash.startsWith('#/carro/') && !confirm('Sair sem salvar as mudanças deste carro?')) { pular = true; history.back(); return; }
     route();
   });
+  /* redesenha o início sem pular para o topo */
+  function redesenhar() { const y = scrollY; app.innerHTML = telaInicio(); $$('.stg', app).forEach(el => el.classList.add('in')); scrollTo(0, y); }
 
   /* ---------------- eventos ---------------- */
   document.addEventListener('click', async e => {
@@ -295,12 +299,12 @@
       case 'sair': sessionStorage.removeItem('gih_painel'); location.hash = '#/'; route(); break;
       case 'novo': E = null; location.hash = '#/carro/novo'; break;
       case 'voltar': break;
-      case 'fst': F.st = F.st === v ? 'todos' : v; route(); setTimeout(() => $('#plist')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); break;
+      case 'fst': { const doKpi = !!t.closest('.pn-kpis'); F.st = F.st === v ? 'todos' : v; redesenhar(); if (doKpi) setTimeout(() => $('#plist')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60); break; }
       case 'dest': { const m = byId(id); if (!m) break; if (m.status === 'vendido') { toast('Carro vendido não entra nos destaques'); break; } m.destaque = !m.destaque; await salvar(); t.classList.toggle('on', m.destaque); t.setAttribute('aria-pressed', String(m.destaque)); toast(m.destaque ? 'Agora é destaque no site' : 'Saiu dos destaques'); break; }
       case 'menu': { const q = t.closest('.pn-item').querySelector('.pn-quick'); const open = q.hidden; $$('.pn-quick').forEach(x => { x.hidden = true; }); q.hidden = !open; break; }
       case 'setst': {
         const m = byId(id); if (!m) break; m.status = v; if (v === 'vendido') m.destaque = false;
-        await salvar(); route();
+        await salvar(); redesenhar();
         toast({ disponivel: `${m.modelo} está no site`, reservado: `${m.modelo} marcado como reservado`, vendido: `${m.modelo} vendido! 🎉`, preparando: `${m.modelo} escondido do site` }[v]);
         break;
       }
