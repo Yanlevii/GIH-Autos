@@ -609,7 +609,7 @@
         t.classList.toggle('on', on); t.setAttribute('aria-pressed', String(on)); card.classList.toggle('pronto', ok);
         $('.fimp small', card).textContent = `${n} de ${PREP.length}`;
         const pb = $('[data-a=publicar]', card); if (pb) { pb.className = 'btn sm ' + (ok ? 'pri' : 'ghost'); pb.textContent = ok ? 'Publicar no site' : 'Publicar assim mesmo'; }
-        if (on) A.aviso('etapa');
+        A.aviso('etapa');
         if (ok) toast(c.status === 'preparando' ? `${c.modelo} pronto para publicar` : `${c.modelo} com tudo pronto`); break;
       }
       case 'publicar': mudaSituacao(id, 'disponivel'); break;
