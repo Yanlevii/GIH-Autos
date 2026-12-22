@@ -11,106 +11,34 @@
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const FINE = matchMedia('(hover: hover) and (pointer: fine)').matches;
 
-  /* ---------------- utilidades ---------------- */
-  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const brl = n => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
-  const brl2 = n => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const num = n => n.toLocaleString('pt-BR');
-  const pmt = (pv, taxaPct, n) => { const i = taxaPct / 100; return i === 0 ? pv / n : pv * i / (1 - Math.pow(1 + i, -n)); };
+  /* ---------------- utilidades (o resto mora em comum.js) ---------------- */
+  const { esc, brl, brl2, num, sem, pmt, parcelaFin, parcelaCartao, nome, nomeCompleto, estiloNome, ehNovo, img, thumb, encaixa, I, SIL, fotoHTML } = window.UI;
+  const mil = n => (n / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const wa = msg => `https://wa.me/${L.whatsapp}?text=${encodeURIComponent(msg)}`;
-  /* fotos: nome de arquivo (assets/img/carros), data URL (enviada pelo painel) ou {f, t} */
-  const asset = n => 'assets/img/carros/' + String(n).replace(/\.(jpe?g|png)$/i, '.webp');
-  const img = f => !f ? '' : typeof f === 'object' ? f.f : /^(data:|https?:|blob:)/.test(f) ? f : asset(f);
-  const thumb = f => !f ? '' : typeof f === 'object' ? (f.t || f.f) : /^(data:|https?:|blob:)/.test(f) ? f : asset(String(f).replace(/\.(jpe?g|png|webp)$/i, '-t.$1'));
   const store = {
     get(k, d) { try { const v = localStorage.getItem('ga_' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem('ga_' + k, JSON.stringify(v)); } catch (e) { /* sem armazenamento */ } },
   };
   const publicas = () => M.filter(m => m.status !== 'vendido' && m.status !== 'preparando');
   const byId = id => M.find(m => m.id === id);
-  const parcelaFin = m => pmt(m.preco * 0.7, L.financiamento.taxaMes, L.financiamento.maxParcelas);
-  const parcelaCartao = m => pmt(m.preco, L.cartao.taxaMes, L.cartao.maxParcelas);
 
   let favs = store.get('favs', []);
   let recentes = store.get('recentes', []);
-  const F = { q: '', marca: '', estilo: '', faixa: '', ano: '', perfil: '', ord: 'destaque', limite: 8 };
-
-  /* ---------------- ícones ---------------- */
-  const I = {
-    wa: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>',
-    heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20s-7-4.4-9.2-9A5 5 0 0 1 12 6a5 5 0 0 1 9.2 5C19 15.6 12 20 12 20Z"/></svg>',
-    arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
-    left: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>',
-    right: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>',
-    search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
-    menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M10 17h10"/></svg>',
-    x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
-    ig: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>',
-    pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z"/><circle cx="12" cy="9" r="2.6"/><path d="M7 21h10"/></svg>',
-    clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M5 4 3 6M19 4l2 2"/></svg>',
-    users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.4c3 0 6 1.6 6 5"/></svg>',
-    carro: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15v-3l2-5c.4-1 1.2-1.5 2.2-1.5h9.6c1 0 1.8.5 2.2 1.5l2 5v3"/><path d="M3 12h18M3 15h18v2.5H3z"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>',
-    moto: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="16" r="3.5"/><circle cx="19" cy="16" r="3.5"/><path d="M5 16h5l3-5h4l2 5M14 6h3l2 5M9 11h4"/></svg>',
-    star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z"/></svg>',
-    cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
-    gauge: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 18a9 9 0 1 1 16 0"/><path d="m12 13 4-4"/></svg>',
-    engine: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 9h3l2-3h6v3h3l2 2v6h-3l-2 2H9l-2-3H4Z"/></svg>',
-    key: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M14 9l2 2"/></svg>',
-    box: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5Z"/><path d="m3 7.5 9 4.5 9-4.5M12 12v9"/></svg>',
-    road: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 3 4 21M16 3l4 18M12 4v3M12 11v3M12 18v3"/></svg>',
-    bolt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7Z"/></svg>',
-    share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></svg>',
-    swipe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12h16M16 8l4 4-4 4M8 8l-4 4 4 4"/></svg>',
-    card: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h4"/></svg>',
-    swap: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>',
-    shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>',
-  };
+  const F = { q: '', marca: '', estilo: '', faixa: '', ano: '', perfil: '', ord: 'destaque', limite: 0 };
+  const PASSO = () => innerWidth < 640 ? 6 : 8;   // carros por vez: menos rolagem no celular
+  F.limite = PASSO();
 
   /* logo oficial da GIH Autos */
   const EMBLEM = `<img src="assets/img/icons/logo-192.webp" alt="" width="96" height="96" style="width:100%;height:100%;display:block;border-radius:50%">`;
 
-  /* silhueta de carro para anúncios ainda sem foto */
-  const SIL = `<svg viewBox="0 0 300 150" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M22 104v-18c0-8 5-13 13-15l40-9 34-28c6-5 13-7 21-7h62c9 0 16 3 22 9l30 30 26 5c9 2 15 9 15 18v15"/>
-    <path d="M118 40l-26 28h70V36M180 36v32h62l-28-28"/>
-    <circle cx="80" cy="108" r="22"/><circle cx="80" cy="108" r="6" fill="currentColor"/>
-    <circle cx="226" cy="108" r="22"/><circle cx="226" cy="108" r="6" fill="currentColor"/>
-    <path d="M102 108h102M22 104h36M248 104h30"/>
-  </svg>`;
-
-  const fotoHTML = (m, big) => m.fotos.length
-    ? `<img src="${big ? img(m.fotos[0]) : thumb(m.fotos[0])}" alt="${esc(m.marca + ' ' + m.modelo + ' ' + m.ano)}" loading="lazy" decoding="async">`
-    : `<div class="nophoto">${SIL}<small>Foto em breve</small></div>`;
-
-  /* ---------------- cartão ---------------- */
-  function cardHTML(m) {
-    const on = favs.includes(m.id);
-    const tags = [];
-    if (m.status === 'reservado') tags.push('<span class="tag r">Reservado</span>');
-    if (m.status === 'vendido') tags.push('<span class="tag v">Vendido</span>');
-    if (m.destaque && m.status === 'disponivel') tags.push('<span class="tag g">Destaque</span>');
-    if (m.km < 5000 && m.status === 'disponivel') tags.push('<span class="tag">Baixa km</span>');
-    return `<article class="card ${m.status === 'vendido' ? 'sold' : ''}" data-tilt>
-      <a class="cover" href="#/carro/${m.id}" aria-label="Ver ${esc(m.marca + ' ' + m.modelo)}"></a>
-      <div class="ph">${fotoHTML(m)}<div class="tags">${tags.join('')}</div><span class="cc">${esc(m.motor)}</span></div>
-      <button class="fav ${on ? 'on' : ''}" data-a="fav" data-id="${m.id}" aria-pressed="${on}" aria-label="${on ? 'Remover dos' : 'Salvar nos'} favoritos">${I.heart}</button>
-      <div class="bd">
-        <span class="mk">${esc(m.marca)} · ${esc(EST[m.estilo].nome)}</span>
-        <h3>${esc(m.modelo)}</h3>
-        <span class="vs">${esc(m.versao)}</span>
-        <div class="meta"><span>${I.cal}${m.ano}</span><span>${I.gauge}${num(m.km)} km</span><span>${I.engine}${esc(m.cambio)}</span></div>
-        <div class="pr"><div><small>${m.status === 'vendido' ? 'Vendido' : `ou ${L.financiamento.maxParcelas}x de <em>${brl(parcelaFin(m))}</em>*`}</small><b>${brl(m.preco)}</b></div><span class="go">${I.arrow}</span></div>
-      </div>
-    </article>`;
-  }
+  const cardHTML = m => window.UI.cardHTML(m, { fav: favs.includes(m.id) });
 
   /* ---------------- filtros ---------------- */
   function filtrar() {
     let r = publicas();
     if (F.q) {
-      const norm = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-      const termos = norm(F.q).split(/\s+/).filter(Boolean);
-      r = r.filter(m => { const alvo = norm([m.marca, m.modelo, m.versao, EST[m.estilo].nome, m.cambio, m.combustivel, m.cor, m.ano, m.motor].join(' ')); return termos.every(t => alvo.includes(t)); });
+      const termos = sem(F.q).split(/\s+/).filter(Boolean);
+      r = r.filter(m => { const alvo = sem([m.marca, m.modelo, m.versao, estiloNome(m), m.cambio, m.combustivel, m.cor, m.ano, m.motor].join(' ')); return termos.every(t => alvo.includes(t)); });
     }
     if (F.marca) r = r.filter(m => m.marca === F.marca);
     if (F.estilo) r = r.filter(m => m.estilo === F.estilo);
@@ -118,7 +46,7 @@
     if (F.ano) r = r.filter(m => m.ano >= +F.ano);
     if (F.perfil) { const p = PF.find(x => x.id === F.perfil); r = r.filter(p.filtro); }
     const o = {
-      destaque: (a, b) => (b.destaque - a.destaque) || (a.status === 'reservado') - (b.status === 'reservado') || b.ano - a.ano,
+      destaque: (a, b) => (ehNovo(b) - ehNovo(a)) || (!!b.destaque - !!a.destaque) || (a.status === 'reservado') - (b.status === 'reservado') || b.ano - a.ano,
       menor: (a, b) => a.preco - b.preco, maior: (a, b) => b.preco - a.preco,
       km: (a, b) => a.km - b.km, novo: (a, b) => b.ano - a.ano,
     };
@@ -147,13 +75,28 @@
         </select></div>
       </div>
       <div class="grid stg" id="grid">${vis.length ? vis.map(cardHTML).join('') : `<div class="empty"><h3>Nenhum carro com esses filtros</h3><p class="mute">Tire algum filtro ou chame a gente: se não estiver no pátio, a gente procura para você.</p><div style="display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap"><button class="btn sm" data-a="limpar">Limpar filtros</button><a class="btn sm wa" target="_blank" rel="noopener" href="${wa('Olá! Estou procurando um carro e não achei no site. Vocês conseguem encontrar para mim?')}">${I.wa}Encomendar carro</a></div></div>`}</div>
-      ${r.length > F.limite ? `<div class="more"><button class="btn" data-a="mais">Ver mais ${Math.min(8, r.length - F.limite)} ${Math.min(8, r.length - F.limite) === 1 ? 'carro' : 'carros'} ${I.arrow}</button></div>` : ''}`;
+      ${r.length > F.limite ? `<div class="more"><button class="btn" data-a="mais">Ver mais ${Math.min(PASSO(), r.length - F.limite)} ${Math.min(PASSO(), r.length - F.limite) === 1 ? 'carro' : 'carros'} ${I.arrow}</button></div>` : ''}`;
   }
+  /* ao filtrar, os carros se apagam e os novos aparecem no lugar, sem pulo */
+  let trocando;
   function refreshEstoque(scroll) {
     const box = $('#estoque-box'); if (!box) return;
-    box.innerHTML = estoqueHTML();
-    observe(box);
-    bindTilt(box); markImgs(box);
+    const antes = $$('.card .cover', box).map(a => a.getAttribute('href'));
+    const pinta = () => {
+      box.innerHTML = estoqueHTML();
+      const g = $('#grid', box); g.classList.add('in', 'calmo');
+      $$('.card', g).forEach(c => { if (!antes.includes($('.cover', c).getAttribute('href'))) c.classList.add('chega'); });
+      if (!antes.length || !$('.card', g)) g.classList.add('chega');
+      observe(box); bindTilt(box); markImgs(box);
+    };
+    clearTimeout(trocando);
+    const g0 = $('#grid', box);
+    if (RM || !g0) pinta();
+    else {
+      const vao = filtrar().slice(0, F.limite).map(m => '#/carro/' + encodeURIComponent(m.id));
+      $$('.card', g0).forEach(c => { if (!vao.includes($('.cover', c).getAttribute('href'))) c.classList.add('sai'); });
+      trocando = setTimeout(pinta, $('.sai', g0) ? 170 : 0);
+    }
     if (scroll) $('#estoque').scrollIntoView({ behavior: RM ? 'auto' : 'smooth' });
   }
 
@@ -278,13 +221,23 @@
   const feriado = d => FERIADOS.includes(String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'));
   function abertoAgora() { const d = new Date(), e = feriado(d) ? null : EXP[d.getDay()]; const h = d.getHours() + d.getMinutes() / 60; return !!e && h >= e[0] && h < e[1]; }
 
+  /* ---------------- ache do seu jeito: tipo, preço ou momento, num bloco só ---------------- */
+  const ACHAR = [['tipo', 'Tipo'], ['preco', 'Preço'], ['momento', 'Momento']];
+  let achar = 'tipo';
+  const qtd = (n, um, varios) => n + ' ' + (n === 1 ? um : varios);
+  function acharHTML() {
+    const P = publicas();
+    if (achar === 'preco') return `<div class="faixas stg in">${FX.map(f => { const n = P.filter(m => m.preco >= f.min && m.preco < f.max).length; return `<button class="fx" data-a="gofaixa" data-v="${f.id}" style="text-align:left" ${n ? '' : 'disabled'}><small>${n ? qtd(n, 'carro', 'carros') : 'nenhum agora'}</small><b>${f.nome}</b><span>${n ? 'Ver carros →' : '&nbsp;'}</span></button>`; }).join('')}</div>`;
+    if (achar === 'momento') return `<div class="perfis stg in">${PF.map(p => [p, P.filter(p.filtro).length]).filter(x => x[1]).map(([p, n]) => `<button class="pf" data-a="goperfil" data-v="${p.id}" style="text-align:left"><span class="ic">${I[p.icone]}</span><b>${p.nome}</b><span>${qtd(n, 'opção', 'opções')} →</span></button>`).join('')}</div>`;
+    return `<div class="styles stg in">${Object.entries(EST).map(([k, v]) => [k, v, P.filter(m => m.estilo === k).length]).filter(x => x[2]).map(([k, v, n], i) => `<button class="sty" data-a="goestilo" data-v="${k}" style="text-align:left"><i>0${i + 1}</i>${SIL}<b>${v.nome}</b><span>${v.desc} · ${n} no pátio</span></button>`).join('')}</div>`;
+  }
+  function pilula(seg) { const on = $('button.on', seg), p = $('.pill', seg); if (on && p) { p.style.left = on.offsetLeft + 'px'; p.style.width = on.offsetWidth + 'px'; } }
+
   /* ---------------- HOME ---------------- */
   function home() {
     const hero = publicas().find(m => m.destaque && m.fotos.length && m.status === 'disponivel') || publicas().find(m => m.fotos.length) || null;
-    const dest = publicas().filter(m => m.destaque);
     const marcasMq = [...new Set(publicas().map(m => m.marca))];
-    const est = Object.entries(EST).filter(([k]) => publicas().some(m => m.estilo === k));
-    const rec = recentes.map(byId).filter(Boolean).slice(0, 8);
+    const rec = recentes.map(byId).filter(m => m && m.status !== 'preparando' && m.status !== 'vendido').slice(0, 8);
     const d = new Date().getDay();
     const diaIdx = d === 0 ? 2 : d === 6 ? 1 : 0;
     const fotos = publicas().filter(m => m.fotos.length).flatMap(m => m.fotos).slice(0, 6);
@@ -301,12 +254,12 @@
         <p class="hero-sub fade-up d1">Venda, compra e troca de carros. Financie em até <b>${L.financiamento.maxParcelas}x</b> ou parcele no cartão em até <b>${L.cartao.maxParcelas}x</b>.</p>
         <div class="hero-ctas fade-up d2"><a class="btn pri" href="#/sec/estoque">Ver carros disponíveis ${I.arrow}</a><a class="btn wa" href="${wa('Olá, GIH Autos! Vim pelo site e quero saber mais.')}" target="_blank" rel="noopener">${I.wa}Falar no WhatsApp</a></div>
         <div class="hero-stats fade-up d3">
-          <div class="stat"><b><span data-count="${publicas().length}">0</span></b><span>Carros no pátio</span></div>
-          <div class="stat"><b><span data-count="${L.financiamento.maxParcelas}">0</span><em>x</em></b><span>No financiamento</span></div>
-          <div class="stat"><b><span data-count="${L.cartao.maxParcelas}">0</span><em>x</em></b><span>No cartão</span></div>
-          <div class="stat"><b><span data-count="${(L.seguidores / 1000).toFixed(1)}" data-dec="1">0</span><em> mil</em></b><span>Seguidores</span></div>
+          <div class="stat"><b><span data-count="${publicas().length}">${publicas().length}</span></b><span>Carros no pátio</span></div>
+          <div class="stat"><b><span data-count="${L.financiamento.maxParcelas}">${L.financiamento.maxParcelas}</span><em>x</em></b><span>No financiamento</span></div>
+          <div class="stat"><b><span data-count="${L.cartao.maxParcelas}">${L.cartao.maxParcelas}</span><em>x</em></b><span>No cartão</span></div>
+          <div class="stat"><b><span data-count="${(L.seguidores / 1000).toFixed(1)}" data-dec="1">${mil(L.seguidores)}</span><em> mil</em></b><span>Seguidores</span></div>
         </div>
-        ${hero ? `<a class="hero-card fade-up d4" href="#/carro/${hero.id}"><img src="${thumb(hero.fotos[0])}" alt=""><div><small>Destaque da semana</small><strong>${esc(hero.marca + ' ' + hero.modelo)}</strong><span>${brl(hero.preco)}</span></div></a>` : ''}
+        ${hero ? `<a class="hero-card fade-up d4" href="#/carro/${hero.id}"><img src="${thumb(hero.fotos[0])}" alt=""><div><small>Destaque da semana</small><strong>${esc(nome(hero))}</strong><span>${brl(hero.preco)}</span></div></a>` : ''}
       </div>
       <span class="scroll-hint" aria-hidden="true"></span>
     </section>
@@ -321,9 +274,12 @@
       </form></div>
     </section>
 
+    <section class="band wrap" id="estoque" style="padding-top:clamp(44px,6vw,72px)"><div class="shead"><div><span class="kick rv">No pátio agora</span><h2 class="split" style="margin-top:14px">Escolha o <span class="gd">seu carro</span></h2><p class="rv">Filtre por tipo, salve os favoritos no coração e compare antes de vir à loja.</p></div></div>
+      <div id="estoque-box">${estoqueHTML()}</div></section>
+
     <section class="hl wrap" aria-label="Atalhos">
       <div class="hl-row">
-        ${[['Disponíveis', 'carro', '#/sec/estoque'], ['Clientes', 'users', '#/sec/clientes'], ['Feedbacks', 'star', '#/sec/clientes'], ['Financiar', 'card', '#/sec/financiar'], ['Troca', 'swap', '#/sec/troca'], ['Horário', 'clock', '#/sec/loja'], ['Localização', 'pin', '#/sec/loja']]
+        ${[['Financiar', 'card', '#/sec/financiar'], ['Troca', 'swap', '#/sec/troca'], ['Clientes', 'users', '#/sec/clientes'], ['Dúvidas', 'chat', '#/sec/duvidas'], ['Visitar', 'pin', '#/sec/loja']]
           .map(([t, i, h]) => `<a href="${h}"><span class="ring"><span>${I[i]}</span></span>${t}</a>`).join('')}
       </div>
     </section>
@@ -331,21 +287,9 @@
     <div class="mq" aria-hidden="true"><div class="mq-track">${[0, 1].map(() => `<span>${['Venda', 'Compra', 'Troca', `Financie em até ${L.financiamento.maxParcelas}x`, `Cartão em até ${L.cartao.maxParcelas}x`, 'Realize seu sonho'].map(t => `${t}<i></i>`).join('')}</span>`).join('')}</div></div>
     <div class="mq alt" aria-hidden="true"><div class="mq-track">${[0, 1].map(() => `<span>${marcasMq.concat(marcasMq).map(t => `${esc(t)}<i></i>`).join('')}</span>`).join('')}</div></div>
 
-    ${dest.length ? `<section class="band wrap" style="padding-top:40px"><div class="shead"><div><span class="kick rv">Chegou no pátio</span><h2 class="split" style="margin-top:14px">Destaques <span class="gd">da semana</span></h2></div>
-      <div class="rail-nav rv"><button class="ico-btn" data-a="rail" data-d="-1" aria-label="Anterior">${I.left}</button><button class="ico-btn" data-a="rail" data-d="1" aria-label="Próximo">${I.right}</button></div></div>
-      <div class="rail stg" id="rail">${dest.map(cardHTML).join('')}</div></section>` : ''}
-
-    <section class="band wrap" id="estoque" style="padding-top:${dest.length ? 0 : 80}px"><div class="shead"><div><span class="kick rv">Estoque completo</span><h2 class="split" style="margin-top:14px">Escolha o <span class="gd">seu carro</span></h2><p class="rv">Filtre por categoria, salve seus favoritos e compare antes de vir à loja.</p></div></div>
-      <div id="estoque-box">${estoqueHTML()}</div></section>
-
-    <section class="band wrap" style="padding-top:0"><div class="shead"><div><span class="kick rv">Por categoria</span><h2 class="split" style="margin-top:14px">Qual é o <span class="gd">seu tipo?</span></h2></div></div>
-      <div class="styles stg">${est.map(([k, v], i) => `<button class="sty" data-a="goestilo" data-v="${k}" style="text-align:left"><i>0${i + 1}</i>${SIL}<b>${v.nome}</b><span>${v.desc} · ${publicas().filter(m => m.estilo === k).length} no pátio</span></button>`).join('')}</div></section>
-
-    <section class="band wrap" style="padding-top:0"><div class="shead"><div><span class="kick rv">Cabe no bolso</span><h2 class="split" style="margin-top:14px">Carros por <span class="gd">faixa de preço</span></h2></div></div>
-      <div class="faixas stg">${FX.map(f => { const n = publicas().filter(m => m.preco >= f.min && m.preco < f.max).length; return `<button class="fx" data-a="gofaixa" data-v="${f.id}" style="text-align:left"><small>${n} ${n === 1 ? 'carro' : 'carros'}</small><b>${f.nome}</b><span>Ver carros →</span></button>`; }).join('')}</div></section>
-
-    <section class="band wrap" style="padding-top:0"><div class="shead"><div><span class="kick rv">Para o seu momento</span><h2 class="split" style="margin-top:14px">O carro certo <span class="gd">para você</span></h2></div></div>
-      <div class="perfis stg">${PF.map(p => `<button class="pf" data-a="goperfil" data-v="${p.id}" style="text-align:left"><span class="ic">${I[p.icone]}</span><b>${p.nome}</b><span>${(n => n + (n === 1 ? ' opção' : ' opções'))(publicas().filter(p.filtro).length)} →</span></button>`).join('')}</div></section>
+    <section class="band wrap" id="achar" style="padding-top:0"><div class="shead" style="margin-bottom:22px"><div><span class="kick rv">Ainda em dúvida?</span><h2 class="rv" style="margin-top:14px">Ache o carro <span class="gd">do seu jeito</span></h2></div>
+      <div class="seg achar-seg rv" role="tablist" aria-label="Jeito de procurar"><span class="pill"></span>${ACHAR.map(([k, t]) => `<button role="tab" id="ab-${k}" aria-controls="achar-box" aria-selected="${achar === k}" class="${achar === k ? 'on' : ''}" data-a="achar" data-v="${k}">${t}</button>`).join('')}</div></div>
+      <div id="achar-box" role="tabpanel">${acharHTML()}</div></section>
 
     <section class="band wrap" style="padding-top:0"><div class="solu">
       <div class="box rv" id="financiar"><span class="kick">Financiamento e cartão</span><h2>Quanto fica <span class="gold">a parcela?</span></h2><p class="mute">Acelere no simulador. Financiamento em até ${L.financiamento.maxParcelas}x ou cartão em até ${L.cartao.maxParcelas}x.</p>${simHTML()}</div>
@@ -361,9 +305,9 @@
         <p class="fine">Também compramos seu carro à vista. É só mandar fotos, ano e km.</p></div>
     </div></section>
 
-    <section class="band wrap" style="padding-top:0"><div class="shead"><div><span class="kick rv">Simples assim</span><h2 class="split" style="margin-top:14px">Do sonho <span class="gd">à garagem</span></h2></div></div>
+    <section class="band wrap" style="padding-top:0"><div class="shead"><div><span class="kick rv">Simples assim</span><h2 class="rv" style="margin-top:14px">Do sonho <span class="gd">à garagem</span></h2></div></div>
       <div class="steps rv" id="steps">
-        ${[['Escolha', 'Navegue pelo estoque, salve suas favoritas e compare lado a lado.'], ['Simule', 'Veja a parcela no financiamento ou no cartão e use seu carro como entrada.'], ['Chame', 'Fale com um vendedor no WhatsApp e agende sua visita ou test-drive.'], ['Acelere', 'Documentação resolvida, carro revisado e a chave na sua mão.']]
+        ${[['Escolha', 'Navegue pelo estoque, salve os favoritos e compare lado a lado.'], ['Simule', 'Veja a parcela no financiamento ou no cartão e use seu carro como entrada.'], ['Chame', 'Fale com um vendedor no WhatsApp e agende sua visita ou test-drive.'], ['Acelere', 'Documentação resolvida, carro revisado e a chave na sua mão.']]
           .map(([t, p], i) => `<div class="step"><span class="n">0${i + 1}</span><div class="bar"></div><b>${t}</b><p>${p}</p></div>`).join('')}
       </div></section>
 
@@ -373,13 +317,13 @@
         <div><span class="kick">Clientes e feedbacks</span><h3>Quem compra,<br>vira família</h3><p>Entregas, eventos e o feedback de quem já realizou o sonho com a gente. Tudo no nosso Instagram.</p><span class="btn pri">${I.ig}Ver no Instagram</span></div>
       </a>
       <div class="ig-side">
-        <div class="big-num rv"><b><span data-count="${(L.seguidores / 1000).toFixed(1)}" data-dec="1">0</span> mil</b><span>Seguidores acompanhando<br>${esc(L.instagramUser)}</span>${I.ig}</div>
+        <div class="big-num rv"><b>${mil(L.seguidores)} mil</b><span>Seguidores acompanhando<br>${esc(L.instagramUser)}</span>${I.ig}</div>
         <div class="box rv" style="display:flex;flex-direction:column;gap:14px;justify-content:center"><span class="kick">Garantia de procedência</span><h3 style="font:400 34px/1 var(--disp);text-transform:uppercase">Carro revisado,<br>documento em dia</h3><p class="mute">Todo carro passa por vistoria antes da entrega. Pergunte o histórico de qualquer anúncio.</p></div>
       </div>
     </div></section>
 
     <section class="band wrap" id="duvidas" style="padding-top:0"><div class="faq">
-      <div><span class="kick rv">Dúvidas</span><h2 class="split" style="margin-top:14px">Pergunta <span class="gd">que a gente responde</span></h2><p class="mute rv" style="margin:18px 0 26px">Não achou sua dúvida? Chama no WhatsApp que a gente explica.</p><a class="btn wa rv" href="${wa('Olá! Tenho uma dúvida antes de comprar.')}" target="_blank" rel="noopener">${I.wa}Perguntar</a></div>
+      <div><span class="kick rv">Dúvidas</span><h2 class="rv" style="margin-top:14px">Pergunta <span class="gd">que a gente responde</span></h2><p class="mute rv" style="margin:18px 0 26px">Não achou sua dúvida? Chama no WhatsApp que a gente explica.</p><a class="btn wa rv" href="${wa('Olá! Tenho uma dúvida antes de comprar.')}" target="_blank" rel="noopener">${I.wa}Perguntar</a></div>
       <div class="acc stg">${window.FAQ.map(([q, a], i) => `<details ${i === 0 ? 'open' : ''}><summary>${esc(q)}<i></i></summary><p class="ans">${esc(a)}</p></details>`).join('')}</div>
     </div></section>
 
@@ -392,7 +336,7 @@
         <div class="pin"><div><b>${esc(L.nome)}</b><span>${esc(L.endereco)}</span></div><a class="btn sm pri" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(L.mapsQuery)}" target="_blank" rel="noopener">${I.pin}Como chegar</a></div></div>
     </div></section>
 
-    ${rec.length ? `<section class="band wrap" style="padding-top:0"><div class="shead"><div><span class="kick rv">Fica salvo só neste aparelho</span><h2 class="split" style="margin-top:14px">Vistas <span class="gd">recentemente</span></h2></div></div><div class="rail stg">${rec.map(cardHTML).join('')}</div></section>` : ''}
+    ${rec.length ? `<section class="band wrap" style="padding-top:0"><div class="shead"><div><span class="kick rv">Fica salvo só neste aparelho</span><h2 class="rv" style="margin-top:14px">Vistos <span class="gd">recentemente</span></h2></div></div><div class="rail stg">${rec.map(cardHTML).join('')}</div></section>` : ''}
     </main>` + footer();
   }
 
@@ -401,7 +345,7 @@
   function motoPage(id) {
     const m0 = byId(id), m = m0 && m0.status !== 'preparando' ? m0 : null;
     const parecidos = publicas().filter(x => x.id !== id && (x.estilo === m?.estilo || Math.abs(x.preco - (m?.preco || 0)) < 15000)).slice(0, 4);
-    const mais = `<section class="sec band" style="padding-top:0"><div class="shead"><div><span class="kick">Você também pode curtir</span><h2 style="margin-top:14px">Parecidos <span class="gold">no pátio</span></h2></div><a class="link" href="#/sec/estoque">Estoque completo ${I.arrow}</a></div><div class="grid stg">${parecidos.map(cardHTML).join('')}</div></section>`;
+    const mais = !parecidos.length ? '' : `<section class="sec band" style="padding-top:0"><div class="shead"><div><span class="kick">Você também pode curtir</span><h2 style="margin-top:14px">Parecidos <span class="gold">no pátio</span></h2></div><a class="link" href="#/sec/estoque">Estoque completo ${I.arrow}</a></div><div class="grid stg">${parecidos.map(cardHTML).join('')}</div></section>`;
     if (!m) return header() + `<main class="wrap"><div class="notice"><span class="kick">Ops</span><h2>Esse carro não está mais aqui</h2><p class="mute">O anúncio pode ter sido retirado. Veja os que estão no pátio agora.</p></div>${mais}</main>` + footer();
 
     recentes = [id].concat(recentes.filter(x => x !== id)).slice(0, 10); store.set('recentes', recentes);
@@ -409,12 +353,13 @@
     const vendido = m.status === 'vendido';
     const on = favs.includes(m.id);
     const tem360 = m.frames360 && m.frames360.length > 1;
-    const spec = [['Marca', m.marca], ['Modelo', m.modelo], ['Versão', m.versao], ['Ano', m.ano], ['Quilometragem', num(m.km) + ' km'], ['Motor', m.motor], ['Câmbio', m.cambio], ['Combustível', m.combustivel], ['Categoria', EST[m.estilo].nome], ['Cor', m.cor], ['Portas', m.portas], ['Final da placa', m.placa]];
-    const nome = `${m.marca} ${m.modelo} ${m.versao} ${m.ano}`;
+    const spec = [['Marca', m.marca], ['Modelo', m.modelo], ['Versão', m.versao], ['Ano', m.ano], ['Quilometragem', num(m.km) + ' km'], ['Motor', m.motor], ['Câmbio', m.cambio], ['Combustível', m.combustivel], ['Categoria', estiloNome(m)], ['Cor', m.cor], ['Portas', m.portas], ['Final da placa', m.placa]].filter(([, v]) => v);
+    const titulo = nomeCompleto(m);
+    const extra = [['Motor', m.motor], ['Câmbio', m.cambio], ['Combustível', m.combustivel]].find(([, v]) => v);
     const dias = []; for (let i = 1; dias.length < 6 && i < 40; i++) { const d = new Date(); d.setDate(d.getDate() + i); if (EXP[d.getDay()] && !feriado(d)) dias.push(d); }
 
     return header() + `<main class="wrap">
-      <nav class="crumbs" aria-label="Você está em"><a href="#/">Início</a><i></i><a href="#/sec/estoque">Estoque</a><i></i><button data-a="goestilo" data-v="${m.estilo}">${EST[m.estilo].nome}</button><i></i><span style="color:var(--txt)">${esc(m.marca + ' ' + m.modelo)}</span></nav>
+      <nav class="crumbs" aria-label="Você está em"><a href="#/">Início</a><i></i><a href="#/sec/estoque">Estoque</a><i></i>${estiloNome(m) ? `<button data-a="goestilo" data-v="${m.estilo}">${estiloNome(m)}</button><i></i>` : ''}<span style="color:var(--txt)">${esc(nome(m))}</span></nav>
       ${vendido ? `<div class="box" style="margin-bottom:20px;border-color:var(--bad)"><span class="kick" style="color:var(--bad)">Vendido</span><p style="margin-top:8px">Esse já foi para a garagem de um novo dono. Veja os parecidos logo abaixo ou peça para a gente encontrar um igual.</p></div>` : ''}
       <div class="pdp">
         <div class="gal">
@@ -424,33 +369,33 @@
           ${m.fotos.length > 1 || tem360 ? `<div class="thumbs" id="thumbs">${m.fotos.map((f, i) => `<button data-a="galto" data-i="${i}" class="${i === 0 ? 'on' : ''}" aria-label="Foto ${i + 1}"><img src="${thumb(f)}" alt=""></button>`).join('')}</div>` : ''}
         </div>
         <aside class="side">
-          <div><span class="kick">${m.status === 'reservado' ? 'Reservado' : vendido ? 'Vendido' : 'Disponível'} · ${EST[m.estilo].nome}</span>
-          <h1>${esc(m.marca)}<br><span class="gold">${esc(m.modelo)}</span></h1><p class="vs">${esc(m.versao)}</p></div>
-          <div class="quick"><div><small>Ano</small><b>${m.ano}</b></div><div><small>Km</small><b>${num(m.km)}</b></div><div><small>Motor</small><b>${esc(m.motor)}</b></div></div>
+          <div><span class="kick">${m.status === 'reservado' ? 'Reservado' : vendido ? 'Vendido' : 'Disponível'}${estiloNome(m) ? ' · ' + estiloNome(m) : ''}</span>
+          <h1>${esc(m.marca)}<br><span class="gold">${esc(m.modelo)}</span></h1>${m.versao ? `<p class="vs">${esc(m.versao)}</p>` : ''}</div>
+          <div class="quick ${extra ? '' : 'dois'}"><div><small>Ano</small><b>${m.ano}</b></div><div><small>Km</small><b>${num(m.km)}</b></div>${extra ? `<div><small>${extra[0]}</small><b>${esc(extra[1])}</b></div>` : ''}</div>
           <div class="price-box"><small>Preço à vista</small><b>${brl(m.preco)}</b>
             ${vendido ? '' : `<div class="alt"><span>${L.financiamento.maxParcelas}x de <em>${brl(parcelaFin(m))}</em>*</span><span>ou ${L.cartao.maxParcelas}x de <em>${brl(parcelaCartao(m))}</em> no cartão*</span></div>`}</div>
           <div class="acts">
-            ${vendido ? `<a class="btn wa block" target="_blank" rel="noopener" href="${wa(`Olá! Vi que o ${nome} foi vendido. Vocês conseguem um parecido para mim?`)}">${I.wa}Quero um parecido</a>`
-              : `<a class="btn wa block" data-track="wa" target="_blank" rel="noopener" href="${wa(`Olá! Tenho interesse no ${nome} de ${brl(m.preco)} que vi no site. Ainda está disponível?`)}">${I.wa}Tenho interesse</a>`}
+            ${vendido ? `<a class="btn wa block" target="_blank" rel="noopener" href="${wa(`Olá! Vi que o ${titulo} foi vendido. Vocês conseguem um parecido para mim?`)}">${I.wa}Quero um parecido</a>`
+              : `<a class="btn wa block" data-track="wa" target="_blank" rel="noopener" href="${wa(`Olá! Tenho interesse no ${titulo} de ${brl(m.preco)} que vi no site. Ainda está disponível?`)}">${I.wa}Tenho interesse</a>`}
             <div class="row"><a class="btn" href="#fsim" data-a="tosim">Simular parcela</a><button class="ico-btn fav ${on ? 'on' : ''}" style="position:static" data-a="fav" data-id="${m.id}" aria-pressed="${on}" aria-label="Favoritar">${I.heart}</button><button class="ico-btn" data-a="share" aria-label="Compartilhar">${I.share}</button></div>
           </div>
           ${vendido ? '' : `<div class="box" id="agenda" style="padding:20px"><span class="kick">Agende visita ou test-drive</span>
-            <div class="sched" id="sdias">${dias.map((d, i) => `<button data-a="sdia" data-v="${d.toISOString().slice(0, 10)}" class="${i === 0 ? 'on' : ''}"><small>${d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '')}</small>${d.getDate()}/${d.getMonth() + 1}</button>`).join('')}</div>
+            <div class="sched" id="sdias">${dias.map((d, i) => `<button data-a="sdia" data-v="${window.GIH.isoLocal(d)}" class="${i === 0 ? 'on' : ''}"><small>${d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '')}</small>${d.getDate()}/${d.getMonth() + 1}</button>`).join('')}</div>
             <div class="sched" id="sper"><button data-a="sper" data-v="manhã" class="on">Manhã</button><button data-a="sper" data-v="tarde">Tarde</button></div>
             <a class="btn pri block" id="agwa" data-track="wa" target="_blank" rel="noopener">${I.cal}Agendar pelo WhatsApp</a></div>`}
         </aside>
       </div>
 
       <section class="sec"><div class="shead" style="margin-bottom:20px"><div><span class="kick">Gire o carro</span><h2 style="margin-top:14px">Visão <span class="gold">360°</span></h2></div></div>
-        <div class="v360" id="v360">${tem360 ? `<span class="hint">${I.swipe}Arraste para girar</span>` : `<div class="v360-soon"><div class="turn">${I.carro}</div><h3>360° chegando</h3><p class="mute">Em breve você vai poder girar este carro e ver cada detalhe, como se estivesse na loja. Enquanto isso, peça um vídeo no WhatsApp.</p><a class="btn sm wa" style="margin-top:16px" target="_blank" rel="noopener" href="${wa(`Olá! Pode me mandar um vídeo do ${nome}?`)}">${I.wa}Pedir vídeo</a></div>`}</div></section>
+        <div class="v360" id="v360">${tem360 ? `<span class="hint">${I.swipe}Arraste para girar</span>` : `<div class="v360-soon"><div class="turn">${I.carro}</div><h3>360° chegando</h3><p class="mute">Em breve você vai poder girar este carro e ver cada detalhe, como se estivesse na loja. Enquanto isso, peça um vídeo no WhatsApp.</p><a class="btn sm wa" style="margin-top:16px" target="_blank" rel="noopener" href="${wa(`Olá! Pode me mandar um vídeo do ${titulo}?`)}">${I.wa}Pedir vídeo</a></div>`}</div></section>
 
       ${m.opcionais.length ? `<section class="sec"><h2>Opcionais e <span class="gold">acessórios</span></h2><div class="opc stg">${m.opcionais.map(o => `<span>${esc(o)}</span>`).join('')}</div></section>` : ''}
       <section class="sec"><h2>Ficha <span class="gold">técnica</span></h2><dl class="spec">${spec.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v) || '—'}</dd></div>`).join('')}</dl></section>
-      <section class="sec" style="max-width:820px"><h2>Sobre <span class="gold">este carro</span></h2><p style="font-size:18px;color:#d3dae3">${esc(m.descricao)}</p></section>
+      ${m.descricao ? `<section class="sec" style="max-width:820px"><h2>Sobre <span class="gold">este carro</span></h2><p style="font-size:18px;color:#d3dae3;white-space:pre-line">${esc(m.descricao)}</p></section>` : ''}
       ${vendido ? '' : `<section class="sec box" id="fsim"><span class="kick">Financiamento e cartão</span><h2>Quanto fica <span class="gold">a parcela?</span></h2>${simHTML(m)}</section>`}
       ${mais}
     </main>
-    ${vendido ? '' : `<div class="buybar" id="buybar" aria-hidden="true"><div class="bb-p"><small>${esc(m.modelo)} ${m.ano}</small><b>${brl(m.preco)}</b></div><a class="btn sm ghost" href="#agenda" data-a="toagenda">${I.cal}Test-drive</a><a class="btn sm wa" data-track="wa" target="_blank" rel="noopener" href="${wa(`Olá! Tenho interesse no ${nome} de ${brl(m.preco)} que vi no site. Ainda está disponível?`)}">${I.wa}Tenho interesse</a></div>`}` + footer();
+    ${vendido ? '' : `<div class="buybar" id="buybar" aria-hidden="true"><div class="bb-p"><small>${esc(m.modelo)} ${m.ano}</small><b>${brl(m.preco)}</b></div><a class="btn sm ghost" href="#agenda" data-a="toagenda">${I.cal}Test-drive</a><a class="btn sm wa" data-track="wa" target="_blank" rel="noopener" href="${wa(`Olá! Tenho interesse no ${titulo} de ${brl(m.preco)} que vi no site. Ainda está disponível?`)}">${I.wa}Tenho interesse</a></div>`}` + footer();
   }
   function galSlide(m) {
     if (!m.fotos.length) return fotoHTML(m, true);
@@ -466,7 +411,7 @@
   /* ---------------- favoritos ---------------- */
   function favRender() {
     const b = $('#favbody'); if (!b) return;
-    const lst = favs.map(byId).filter(Boolean);
+    const lst = favs.map(byId).filter(m => m && m.status !== 'preparando');
     $('#favn').textContent = lst.length; $('#favn').classList.toggle('on', lst.length > 0);
     if (!lst.length) { b.innerHTML = `<div class="empty" style="padding:40px 16px"><h3>Nenhum salvo</h3><p class="mute">Toque no coração de qualquer carro para salvar e comparar aqui.</p></div>`; return; }
     const best = (k, min) => { const v = lst.map(m => m[k]); return min ? Math.min(...v) : Math.max(...v); };
@@ -516,7 +461,7 @@
         } else if (n.nodeType === 1) walk(n);
       });
       walk(h);
-      $$('.w>span', h).forEach((s, i) => (s.style.transitionDelay = i * 0.07 + 's'));
+      $$('.w>span', h).forEach((s, i) => (s.style.transitionDelay = i * 0.05 + 's'));
     });
   }
   function bindTilt(root) {
@@ -543,6 +488,7 @@
     requestAnimationFrame(() => {
       const y = scrollY, h = document.documentElement.scrollHeight - innerHeight;
       $('#progress i').style.transform = `scaleX(${h > 0 ? y / h : 0})`;
+      const wf = $('.wa-float'); if (wf) wf.classList.toggle('fora', app.dataset.view === 'home' && y < innerHeight * 0.5);
       const hdr = $('#hdr');
       if (hdr) { hdr.classList.toggle('solid', y > 40); hdr.classList.toggle('hide', y > 500 && y > lastY && !$('#mnav.on')); }
       if (!RM) {
@@ -600,13 +546,14 @@
     bbio.observe(acts);
   }
   /* fotos aparecem suavemente quando terminam de carregar */
-  function markImgs(root) { $$('.card .ph img, .gal-main img, .mini .ph img', root).forEach(i => { if (i.complete && i.naturalWidth) i.classList.add('ok'); }); }
-  document.addEventListener('load', e => { if (e.target.tagName === 'IMG') e.target.classList.add('ok'); }, true);
+  function markImgs(root) { $$('.card .ph img, .gal-main img, .mini .ph img', root).forEach(i => { if (i.complete && i.naturalWidth) { i.classList.add('ok'); encaixa(i); } }); }
+  document.addEventListener('load', e => { if (e.target.tagName === 'IMG') { e.target.classList.add('ok'); encaixa(e.target); } }, true);
   document.addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.classList.add('ok', 'err'); }, true);
   function after() {
     if (app.dataset.view !== 'moto') { document.body.classList.remove('has-bb'); if (bbio) { bbio.disconnect(); bbio = null; } }
     splitWords(app); observe(app); bindTilt(app); bindMagnet(); favRender(); onScroll(); markImgs(app);
     if ($('#sim')) simUpdate();
+    if ($('.achar-seg')) pilula($('.achar-seg'));
     if ($('#loader').classList.contains('out')) document.body.classList.add('ready');
   }
   addEventListener('hashchange', route);
@@ -621,14 +568,19 @@
       case 'favs-close': $('#drawer').classList.remove('on'); document.body.classList.remove('lock'); break;
       case 'menu': { const n = $('#mnav'); const on = !n.classList.contains('on'); n.classList.toggle('on', on); n.setAttribute('aria-hidden', String(!on)); document.body.classList.toggle('lock', on); break; }
       case 'mclose': $('#mnav').classList.remove('on'); document.body.classList.remove('lock'); break;
-      case 'estilo': F.estilo = v; F.limite = 8; refreshEstoque(); break;
-      case 'goestilo': Object.assign(F, { estilo: v, faixa: '', perfil: '', limite: 8 }); irEstoque(); break;
-      case 'gofaixa': Object.assign(F, { faixa: v, estilo: '', perfil: '', limite: 8 }); irEstoque(); break;
-      case 'goperfil': Object.assign(F, { perfil: v, estilo: '', faixa: '', limite: 8 }); irEstoque(); break;
+      case 'estilo': F.estilo = v; F.limite = PASSO(); refreshEstoque(); break;
+      case 'goestilo': Object.assign(F, { estilo: v, faixa: '', perfil: '', limite: PASSO() }); irEstoque(); break;
+      case 'achar': {
+        if (achar === v) break; achar = v;
+        const seg = t.parentNode; $$('button', seg).forEach(b => { const on = b === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); }); pilula(seg);
+        const bx = $('#achar-box'); bx.classList.remove('troca'); void bx.offsetWidth; bx.innerHTML = acharHTML(); bx.classList.add('troca'); break;
+      }
+      case 'gofaixa': Object.assign(F, { faixa: v, estilo: '', perfil: '', limite: PASSO() }); irEstoque(); break;
+      case 'goperfil': Object.assign(F, { perfil: v, estilo: '', faixa: '', limite: PASSO() }); irEstoque(); break;
       case 'rmf': F[t.dataset.k] = ''; syncBusca(); refreshEstoque(); break;
-      case 'limpar': Object.assign(F, { q: '', marca: '', estilo: '', faixa: '', ano: '', perfil: '', limite: 8 }); syncBusca(); refreshEstoque(); break;
-      case 'mais': F.limite += 8; refreshEstoque(); break;
-      case 'rail': { const r = t.closest('section').querySelector('.rail'); r.scrollBy({ left: +t.dataset.d * r.clientWidth * 0.8, behavior: 'smooth' }); break; }
+      case 'limpar': Object.assign(F, { q: '', marca: '', estilo: '', faixa: '', ano: '', perfil: '', limite: PASSO() }); syncBusca(); refreshEstoque(); break;
+      case 'mais': F.limite += PASSO(); refreshEstoque(); break;
+      case 'rail': { /* setas do trilho */ const r = t.closest('section').querySelector('.rail'); r.scrollBy({ left: +t.dataset.d * r.clientWidth * 0.8, behavior: 'smooth' }); break; }
       case 'simmodo': SIM.modo = v; simUpdate(); break;
       case 'simn': SIM.n = +v; simUpdate(); break;
       case 'gal': galGo(+t.dataset.d, true); break;
@@ -682,7 +634,7 @@
   document.addEventListener('submit', e => {
     if (e.target.id === 'busca') {
       e.preventDefault();
-      const f = e.target; Object.assign(F, { q: f.q.value.trim(), marca: f.marca.value, faixa: f.faixa.value, ano: f.ano.value, limite: 8 });
+      const f = e.target; Object.assign(F, { q: f.q.value.trim(), marca: f.marca.value, faixa: f.faixa.value, ano: f.ano.value, limite: PASSO() });
       refreshEstoque(true);
     }
     if (e.target.id === 'trocaf') {
@@ -706,7 +658,7 @@
     if (e.key !== 'Escape') return;
     $('#drawer')?.classList.remove('on'); $('#mnav')?.classList.remove('on'); document.body.classList.remove('lock');
   });
-  addEventListener('resize', () => { if ($('#sim')) simUpdate(); });
+  addEventListener('resize', () => { if ($('#sim')) simUpdate(); if ($('.achar-seg')) pilula($('.achar-seg')); });
 
   /* ---------------- start ---------------- */
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -717,8 +669,8 @@
   /* se a loja mudar o estoque no painel (outra aba), o site atualiza sozinho */
   addEventListener('storage', e => {
     if (e.key !== 'ga_rev' || !window.GIH) return;
-    window.GIH.estoque().then(lista => { M = lista; app.dataset.view = ''; route(); });
+    window.GIH.estoque().then(lista => { const y = scrollY; M = lista; app.dataset.view = ''; route(); $$('.rv,.stg,.split', app).forEach(el => el.classList.add('in')); scrollTo({ top: y, behavior: 'instant' }); });
   });
-  const hideLoader = () => setTimeout(() => { $('#loader').classList.add('out'); document.body.classList.add('ready'); setTimeout(() => $$('.hero [data-count]').forEach(countUp), 600); if ($('#sim')) simUpdate(); }, RM ? 0 : 450);
+  const hideLoader = () => setTimeout(() => { $('#loader').classList.add('out'); document.body.classList.add('ready'); setTimeout(() => $$('.hero [data-count]').forEach(countUp), 600); if ($('#sim')) simUpdate(); if ($('.achar-seg')) pilula($('.achar-seg')); }, RM ? 0 : 450);
   if (document.readyState === 'complete') hideLoader(); else addEventListener('load', hideLoader);
 })();

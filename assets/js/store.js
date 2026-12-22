@@ -49,13 +49,47 @@
     } catch (e) { /* sem armazenamento */ }
   }
 
+  /* data local em AAAA-MM-DD (toISOString usa o horário de Londres e troca o dia à noite) */
+  const isoLocal = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const diasAtras = n => { const d = new Date(); d.setDate(d.getDate() - n); return isoLocal(d); };
+
+  /* completa e corrige o que faltar no carro, sem apagar nada do que já estava salvo.
+     Serve para o que foi cadastrado em versões anteriores do painel. */
+  const TXT = ['marca', 'modelo', 'versao', 'motor', 'cambio', 'combustivel', 'estilo', 'cor', 'placa', 'descricao', 'entrada'];
+  const NUM = ['ano', 'km', 'preco'];
+  function norm(m) {
+    const o = Object.assign({}, m);
+    TXT.forEach(k => { o[k] = o[k] == null ? '' : String(o[k]).trim(); });
+    NUM.forEach(k => { o[k] = +o[k] || 0; });
+    ['fotos', 'opcionais', 'frames360'].forEach(k => { if (!Array.isArray(o[k])) o[k] = []; });
+    if (!o.prep || typeof o.prep !== 'object') o.prep = {};
+    if (o.placa === '—' || o.placa === '-') o.placa = '';
+    if (!o.status) o.status = 'disponivel';
+    if (!o.entrada) {
+      const ex = window.ESTOQUE.find(x => x.id === o.id), n = o.diasPatio != null ? o.diasPatio : ex && ex.diasPatio;
+      if (n != null) o.entrada = diasAtras(n);
+    }
+    delete o.diasPatio;
+    return o;
+  }
+
+  /* versão dos dados salvos: 2 = capa do Duster trocada pela foto de lado (só uma vez) */
+  const VERSAO = 2;
+  function migrar(lista) {
+    const d = lista.find(m => m.id === 'renault-duster');
+    if (d && Array.isArray(d.fotos) && d.fotos.join() === 'renault-duster.jpg,renault-duster-b.jpg') d.fotos = d.fotos.slice().reverse();
+    return lista;
+  }
+
   window.GIH = {
+    isoLocal,
     /** estoque atual: o salvo no aparelho, ou o padrão do data.js */
     async estoque() {
       const salvo = await get('estoque');
-      return Array.isArray(salvo) ? salvo : clone(window.ESTOQUE);
+      if (!Array.isArray(salvo)) return clone(window.ESTOQUE).map(norm);
+      return ((await get('versao')) >= VERSAO ? salvo : migrar(salvo)).map(norm);
     },
-    async salvar(lista) { await set('estoque', lista); try { localStorage.setItem('ga_rev', String(Date.now())); } catch (e) {} },
+    async salvar(lista) { await set('estoque', lista); await set('versao', VERSAO); try { localStorage.setItem('ga_rev', String(Date.now())); } catch (e) {} },
     async restaurar() { await del('estoque'); try { localStorage.removeItem(MK); localStorage.setItem('ga_rev', String(Date.now())); } catch (e) {} },
     async personalizado() { return Array.isArray(await get('estoque')); },
     metricas, track,
