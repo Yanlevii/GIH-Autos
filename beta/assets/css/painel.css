@@ -4,7 +4,9 @@
 body.pn{background:radial-gradient(120% 60% at 50% -10%,#0f2038 0,var(--bg) 60%) fixed}
 body.pn::after{display:none}
 .pn .wrap{max-width:760px}
-.pn-main{padding:88px var(--gut) 120px;display:grid;gap:18px}
+.pn-main{padding:88px var(--gut) 120px;display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.pn-main>*{min-width:0}
+.pn .link svg{width:16px;height:16px}
 
 /* topo */
 .pn-top{position:fixed;inset:0 0 auto;z-index:50;background:rgba(8,9,12,.82);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);border-bottom:1px solid var(--line)}

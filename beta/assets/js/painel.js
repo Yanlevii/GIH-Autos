@@ -94,11 +94,11 @@
   function telaInicio() {
     const c = k => M.filter(m => m.status === k).length;
     const met = window.GIH.metricas();
-    const temMet = Object.keys(met).length > 0;
+    const temMet = M.some(m => met[m.id] && (met[m.id].v || met[m.id].w));
     const ranking = M.filter(m => m.status !== 'vendido').map(m => {
       const x = met[m.id] || { v: 0, w: 0 };
       return { m, v: x.v, w: x.w };
-    }).sort((a, b) => (b.w * 5 + b.v) - (a.w * 5 + a.v)).slice(0, 3);
+    }).filter(x => x.v || x.w).sort((a, b) => (b.w * 5 + b.v) - (a.w * 5 + a.v)).slice(0, 3);
     const lista = filtrar();
     const chips = [['todos', 'Todos', M.length], ...Object.entries(ST).map(([k, v]) => [k, v.nome, c(k)])];
     return topo() + `<main class="wrap pn-main">
