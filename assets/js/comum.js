@@ -129,7 +129,7 @@
         <h3>${esc(m.modelo) || (op.previa ? 'Modelo' : '')}</h3>
         ${m.versao ? `<span class="vs">${esc(m.versao)}</span>` : ''}
         <div class="meta">${m.ano ? `<span>${I.cal}${m.ano}</span>` : ''}${temKm ? `<span>${I.gauge}${num(m.km)} km</span>` : ''}${m.cambio ? `<span>${I.engine}${esc(m.cambio)}</span>` : ''}</div>
-        <div class="pr"><div><small>${m.status === 'vendido' ? 'Vendido' : `ou ${L.financiamento.maxParcelas}x de <em>${brl(parcelaFin(m))}</em>*`}</small><b>${brl(m.preco)}</b></div><span class="go">${I.arrow}</span></div>
+        <div class="pr"><div><small>${m.status === 'vendido' ? 'Vendido' : m.preco ? `ou ${L.financiamento.maxParcelas}x de <em>${brl(parcelaFin(m))}</em>*` : 'À vista'}</small><b>${m.preco ? brl(m.preco) : op.previa ? 'Preço' : 'Consulte'}</b></div><span class="go">${I.arrow}</span></div>
       </div>
     </article>`;
   }
