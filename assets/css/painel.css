@@ -185,8 +185,8 @@ tr.salvo td{animation:salvo 1.8s var(--ease)}
 }
 
 /* ---------- cartões do celular ---------- */
-.pn-cards{display:grid;gap:10px}
-.pn-item{position:relative;display:grid;grid-template-columns:1fr auto;gap:10px;padding:12px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
+.pn-cards{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.pn-item{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:12px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
 .pn-item .ph{width:92px;height:69px}
 .pn-item .star{width:44px;height:44px;border-color:transparent;color:var(--mute2)}
 .pn-item .lin{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -198,7 +198,7 @@ tr.salvo td{animation:salvo 1.8s var(--ease)}
 
 /* ---------- preparação ---------- */
 .pn-porprep{min-width:290px}
-.pn-preps{display:grid;gap:12px}
+.pn-preps{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 .pn-sub{font:700 14px/1 var(--cond);letter-spacing:.12em;color:var(--mute);margin:30px 0 14px}
 .pn-prepc{display:grid;grid-template-columns:minmax(210px,1.1fr) minmax(0,3fr) auto;align-items:center;gap:20px;padding:14px 18px;border-radius:18px;background:var(--card);border:1px solid var(--line);transition:border-color .3s}
 .pn-prepc.pronto{border-color:rgba(61,220,132,.45)}
@@ -243,7 +243,8 @@ tr.salvo td{animation:salvo 1.8s var(--ease)}
 .pn-barra .btn{letter-spacing:.06em;padding:0 16px;height:42px}
 .pn-barra .btn.pri{padding:0 18px}
 .pn-form{display:grid;grid-template-columns:minmax(0,1fr) 336px;gap:26px;align-items:start}
-.pn-form .esq{display:grid;gap:18px;min-width:0}
+.pn-form .esq{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;min-width:0}
+.pn .fld,.pn .fld input,.pn .fld select{min-width:0}
 .pn-form .dir{position:sticky;top:94px;display:grid;gap:14px}
 .pn-form .rot{font:700 13px var(--cond);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
 #previa .card{pointer-events:none}
@@ -331,7 +332,7 @@ tr.salvo td{animation:salvo 1.8s var(--ease)}
 .pn-opc button.on{background:var(--gold-soft);border-color:var(--gold);color:var(--txt)}
 .pn-opc button.on svg{width:15px;margin-right:8px;color:var(--gold)}
 .pn-mais{display:flex;gap:10px;margin-top:14px;align-items:stretch}
-.pn-mais .fld{flex:1;max-width:380px}.pn-mais .btn{height:auto;border-radius:14px;letter-spacing:.06em;padding:0 18px}
+.pn-mais .fld{flex:1 1 0;max-width:380px}.pn-mais .btn{height:auto;border-radius:14px;letter-spacing:.06em;padding:0 18px}
 .pn-prep{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
 .pn-prep button{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:12px;border:1px solid var(--line2);font-weight:600;font-size:15px;text-align:left;transition:border-color .2s,background .2s}
 .pn-prep button:hover{border-color:var(--gold)}
