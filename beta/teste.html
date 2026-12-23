@@ -111,7 +111,8 @@ async anima(){log('\nAS QUATRO ANIMAÇÕES');
   const cap=id=>$('.card .cover[href="#/carro/'+id+'"]'),ph=id=>cap(id).parentNode.querySelector('.ph');
   /* foto tocada e página */
   ph('renault-duster').scrollIntoView({block:'center',behavior:'instant'});await T(500);const y=W().scrollY;
-  clica(cap('renault-duster'));let viu=0;for(let i=0;i<14;i++){await T(30);viu=Math.max(viu,pecas().length)}
+  const r0=ph('renault-duster').getBoundingClientRect();clica(cap('renault-duster'));let viu=0,q0=null;for(let i=0;i<14;i++){await T(30);viu=Math.max(viu,pecas().length);if(!q0){const g=D().getAnimations().find(a=>a.effect.pseudoElement==='::view-transition-group(foto)');if(g)q0=g.effect.getKeyframes()[0]}}
+  if(VT){const m=q0&&new DOMMatrix(q0.transform);t(w+': a foto sai exatamente de onde foi tocada',!!m&&Math.abs(m.e-r0.left)<4&&Math.abs(m.f-r0.top)<4&&Math.abs(parseFloat(q0.width)-r0.width)<4,q0?[m.e|0,m.f|0,q0.width]+' x '+[r0.left|0,r0.top|0,r0.width|0]:'sem animação')}
   t(w+': página abre a partir da foto',!VT||viu>0,viu+' camadas');t(w+': abriu o Duster no topo',!!$('.pdp')&&/Duster/.test($('h1').textContent)&&W().scrollY<3);await T(500);t(w+': transição termina limpa',semSobra()&&!pecas().length);
   const b0=$('.gs .base');t(w+': foto não pisca vazia',b0.complete&&b0.naturalWidth>0&&W().getComputedStyle(b0).opacity==='1');
   /* voltar */

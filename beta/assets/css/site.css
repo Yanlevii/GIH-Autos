@@ -737,3 +737,4 @@ body.has-bb .ftr{padding-bottom:110px}
 .fav.solta svg{animation:solta .28s ease-out}
 @keyframes bate{0%{transform:scale(1)}22%{transform:scale(.8)}50%{transform:scale(1.2)}72%{transform:scale(.95)}100%{transform:scale(1)}}
 @keyframes solta{40%{transform:scale(.84)}}
+.side .fav{width:44px;height:44px;align-self:center}.side .row .ico-btn{align-self:center}

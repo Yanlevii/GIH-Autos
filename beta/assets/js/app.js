@@ -419,7 +419,7 @@
   function agendaOk() {
     const a = $('#agwa'), ok = $('#agok'); if (!a || !ok) return;
     const q = a.dataset.quando;
-    ok.innerHTML = `${CHECK}<b>Pedido pronto!</b><p><strong>${esc(q.charAt(0).toUpperCase() + q.slice(1))}.</strong> Envie a mensagem no WhatsApp e a loja confirma por lá.</p><div><a class="btn sm ghost" href="${a.href}" target="_blank" rel="noopener">${I.wa}Abrir de novo</a><button class="link" data-a="reagenda">Escolher outro dia</button></div>`;
+    ok.innerHTML = `${CHECK}<b>Pedido pronto!</b><p><strong>${esc(q.charAt(0).toUpperCase() + q.slice(1))}.</strong> Envie a mensagem no WhatsApp e a loja confirma por lá.</p><div><a class="btn sm ghost" href="${a.href}" target="_blank" rel="noopener">${I.wa}Abrir o WhatsApp</a><button class="link" data-a="reagenda">Escolher outro dia</button></div>`;
     $('#agenda').classList.add('feito'); agVolta = performance.now();
   }
   document.addEventListener('visibilitychange', () => {
