@@ -712,7 +712,7 @@ body.has-bb .ftr{padding-bottom:110px}
 #agok .link{min-height:44px}
 #agok>:not(.chk){animation:chega .4s .3s var(--ease) both}
 #festa{position:fixed;inset:0;z-index:290;display:grid;place-items:center;pointer-events:none}
-#festa>div{display:grid;justify-items:center;gap:6px;max-width:min(360px,calc(100vw - 48px));padding:28px 36px 26px;border-radius:26px;background:rgba(18,21,27,.96);border:1px solid var(--line2);box-shadow:0 30px 90px rgba(0,0,0,.6);text-align:center;animation:festa .42s var(--spring) both}
+#festa>div{display:grid;justify-items:center;gap:6px;max-width:min(360px,calc(100vw - 48px));padding:28px 36px 26px;border-radius:26px;background:#14181f;border:1px solid var(--line2);box-shadow:0 30px 90px rgba(0,0,0,.6);text-align:center;animation:festa .42s var(--spring) both}
 #festa b{font:400 30px/1.1 var(--disp);text-transform:uppercase;margin-top:10px;overflow-wrap:anywhere}
 #festa small{color:var(--mute);font-size:15px}
 #festa.sai>div{opacity:0;transform:scale(.97);transition:opacity .24s,transform .24s;animation:none}

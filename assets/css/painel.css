@@ -435,6 +435,6 @@ tr.salvo td{animation:salvo 1.8s var(--ease)}
 .pn #toast{display:flex;align-items:center;gap:16px;font:600 15px/1.35 var(--body);letter-spacing:0;text-transform:none;z-index:300;padding:13px 18px;width:max-content;text-align:left}
 #toast button,#toast a{color:var(--gold);font-weight:700;white-space:nowrap;padding:6px 0}
 #toast button:hover,#toast a:hover{text-decoration:underline}
-@media (min-width:900px){.pn #toast{left:calc(50% + var(--lat)/2)}}
+@media (min-width:900px){.pn #toast{left:calc(50% + var(--lat)/2)}.pn #festa{left:var(--lat)}}
 @media (max-width:899px){.pn #toast{bottom:calc(92px + env(safe-area-inset-bottom))}}
 @media (prefers-reduced-motion:reduce){#aj-anel::after{display:none}}
