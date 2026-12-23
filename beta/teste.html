@@ -102,7 +102,7 @@ async anima(){log('\nAS QUATRO ANIMAÇÕES');
  const pecas=()=>D().getAnimations().map(a=>a.effect.pseudoElement||'').filter(x=>x.includes('(foto)'));
  const semSobra=()=>!$$('*').some(e=>e.style&&e.style.viewTransitionName);
  const pt=(b,k,x,y,o={})=>b.dispatchEvent(new (W().PointerEvent)(k,Object.assign({bubbles:true,cancelable:true,pointerId:7,isPrimary:true,button:k==='pointermove'?-1:0,buttons:1,pointerType:'touch',clientX:x,clientY:y},o)));
- const px=()=>{const g=$('#galmain').getBoundingClientRect();return $$('.gs').filter(s=>W().getComputedStyle(s).visibility!=='hidden').map(s=>({i:$$('.gs').indexOf(s),x:Math.round(s.getBoundingClientRect().left-g.left)}))};
+ const px=()=>{const g=$('#galmain').getBoundingClientRect();return $$('.gs').filter(s=>W().getComputedStyle(s).visibility!=='hidden').map(s=>({i:$$('.gs').indexOf(s),x:Math.round(s.getBoundingClientRect().left-g.left-$('#galmain').clientLeft)}))};
  const foto=()=>$$('.thumbs button').findIndex(b=>b.classList.contains('on'));
  const cobre=()=>W().addEventListener('click',e=>{if(e.target.closest('a[target]'))e.preventDefault()});
  for(const [w,h] of [[390,844],[1366,768]]){await zera();
