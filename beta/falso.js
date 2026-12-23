@@ -1,5 +1,6 @@
 /* TESTE: imita o Firebase dentro do navegador, sem rede. Dividido entre as janelas desta origem. */
 (function(){
+  const Q=new URLSearchParams(location.search);if(Q.has('u'))sessionStorage.setItem('falso_u',Q.get('u'));if(Q.has('r'))localStorage.setItem('falso_regras',Q.get('r'));if(Q.has('zera'))indexedDB.deleteDatabase('gih-falso');
   const abre=new Promise(ok=>{const r=indexedDB.open('gih-falso',1);r.onupgradeneeded=()=>r.result.createObjectStore('d');r.onsuccess=()=>ok(r.result)});
   const tx=(m,f)=>abre.then(d=>new Promise((ok,no)=>{const t=d.transaction('d',m),q=f(t.objectStore('d'));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error)}));
   const ler=k=>tx('readonly',s=>s.get(k)), por=(k,v)=>tx('readwrite',s=>s.put(v,k)), tira=k=>tx('readwrite',s=>s.delete(k)), T=ms=>new Promise(r=>setTimeout(r,ms));
