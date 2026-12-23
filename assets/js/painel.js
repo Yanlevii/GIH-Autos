@@ -11,7 +11,7 @@
 (function () {
   'use strict';
   const L = window.LOJA, EST = window.ESTILOS;
-  const { esc, brl, num, sem, thumb, nome, cardHTML, encaixa, ehNovo, parcelaFin, I } = window.UI;
+  const { esc, brl, num, sem, thumb, nome, cardHTML, encaixa, ehNovo, parcelaFin, I, festa } = window.UI;
   const { isoLocal } = window.GIH;
   const A = window.AJUDA;
   const $ = (s, r = document) => r.querySelector(s);
@@ -263,6 +263,7 @@
     const antes = { status: m.status, destaque: !!m.destaque, vendidoEm: m.vendidoEm || null };
     try { await mudar(l => { const c = l.find(x => x.id === id); if (!c) return; aplicaSituacao(c, v); }); } catch (e) { repinta(); return falhou(e); }
     destacar = id; repinta();
+    if (v === 'disponivel' && antes.status === 'preparando') festa(`${m.modelo} no site!`, 'Os clientes já podem ver o anúncio');
     const foi = { disponivel: `${m.modelo} está no site`, reservado: `${m.modelo} reservado: aparece com selo`, vendido: `${m.modelo} vendido! Saiu do site`, preparando: `${m.modelo} em preparação: saiu do site` }[v];
     toast(foi, { acao: 'Desfazer', fn: () => desfaz(id, antes) });
     if (v === 'vendido') A.aviso('vendido');
@@ -502,7 +503,8 @@
     if (gravando || !E) return;
     if (!conferir()) { if (rotaKey === 'rapido3') location.hash = '#/rapido/2'; return; }
     gravando = true;
-    const c = JSON.parse(JSON.stringify(E)), novo = !c.id;
+    const c = JSON.parse(JSON.stringify(E)), novo = !c.id, era = novo ? '' : (byId(c.id) || {}).status;
+    const publicou = status === 'disponivel' && (novo || era === 'preparando'), guiado = A.ativa;
     if (c.status !== status || novo) aplicaSituacao(c, status);
     if (c.status === 'vendido') c.destaque = false;
     try {
@@ -518,6 +520,8 @@
     if (novo) { F.st = 'todos'; F.q = ''; S.k = ''; }
     A.aviso('salvou');
     location.hash = '#/inicio';
+    /* com a ajuda aberta, quem comemora é o cartão final dela */
+    if (publicou && !guiado) festa(`${c.modelo} no site!`, 'Os clientes já podem ver o anúncio');
     const site = `./#/carro/${encodeURIComponent(c.id)}`;
     if (!novo) toast('Mudanças salvas', noSite(c) ? { href: site } : {});
     else if (status === 'preparando') toast(`${c.modelo} salvo em preparação, escondido do site`, { longo: true });

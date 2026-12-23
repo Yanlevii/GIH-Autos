@@ -12,7 +12,7 @@
   const FINE = matchMedia('(hover: hover) and (pointer: fine)').matches;
 
   /* ---------------- utilidades (o resto mora em comum.js) ---------------- */
-  const { esc, brl, brl2, num, sem, pmt, parcelaFin, parcelaCartao, nome, nomeCompleto, estiloNome, ehNovo, img, thumb, encaixa, I, SIL, fotoHTML } = window.UI;
+  const { esc, brl, brl2, num, sem, pmt, parcelaFin, parcelaCartao, nome, nomeCompleto, estiloNome, ehNovo, img, thumb, encaixa, I, SIL, CHECK, fotoHTML } = window.UI;
   const mil = n => (n / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const wa = msg => `https://wa.me/${L.whatsapp}?text=${encodeURIComponent(msg)}`;
   const store = {
@@ -363,7 +363,7 @@
       ${vendido ? `<div class="box" style="margin-bottom:20px;border-color:var(--bad)"><span class="kick" style="color:var(--bad)">Vendido</span><p style="margin-top:8px">Esse já foi para a garagem de um novo dono. Veja os parecidos logo abaixo ou peça para a gente encontrar um igual.</p></div>` : ''}
       <div class="pdp">
         <div class="gal">
-          <div class="gal-main" id="galmain">${galSlide(m)}</div>
+          <div class="gal-main ${m.fotos.length > 1 ? 'arrasta' : ''}" id="galmain">${galSlides(m)}</div>
           ${m.fotos.length > 1 ? `<div class="gal-dots" id="galdots" aria-hidden="true">${m.fotos.map((_, i) => `<i class="${i === 0 ? 'on' : ''}"></i>`).join('')}</div>` : ''}
           ${m.fotos.length > 1 ? `<div class="gal-nav"><button data-a="gal" data-d="-1" aria-label="Foto anterior">${I.left}</button><button data-a="gal" data-d="1" aria-label="Próxima foto">${I.right}</button></div>` : ''}
           ${m.fotos.length > 1 || tem360 ? `<div class="thumbs" id="thumbs">${m.fotos.map((f, i) => `<button data-a="galto" data-i="${i}" class="${i === 0 ? 'on' : ''}" aria-label="Foto ${i + 1}"><img src="${thumb(f)}" alt=""></button>`).join('')}</div>` : ''}
@@ -380,9 +380,9 @@
             <div class="row"><a class="btn" href="#fsim" data-a="tosim">Simular parcela</a><button class="ico-btn fav ${on ? 'on' : ''}" style="position:static" data-a="fav" data-id="${m.id}" aria-pressed="${on}" aria-label="Favoritar">${I.heart}</button><button class="ico-btn" data-a="share" aria-label="Compartilhar">${I.share}</button></div>
           </div>
           ${vendido ? '' : `<div class="box" id="agenda" style="padding:20px"><span class="kick">Agende visita ou test-drive</span>
-            <div class="sched" id="sdias">${dias.map((d, i) => `<button data-a="sdia" data-v="${window.GIH.isoLocal(d)}" class="${i === 0 ? 'on' : ''}"><small>${d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '')}</small>${d.getDate()}/${d.getMonth() + 1}</button>`).join('')}</div>
+            <div id="agform"><div class="sched" id="sdias">${dias.map((d, i) => `<button data-a="sdia" data-v="${window.GIH.isoLocal(d)}" class="${i === 0 ? 'on' : ''}"><small>${d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '')}</small>${d.getDate()}/${d.getMonth() + 1}</button>`).join('')}</div>
             <div class="sched" id="sper"><button data-a="sper" data-v="manhã" class="on">Manhã</button><button data-a="sper" data-v="tarde">Tarde</button></div>
-            <a class="btn pri block" id="agwa" data-track="wa" target="_blank" rel="noopener">${I.cal}Agendar pelo WhatsApp</a></div>`}
+            <a class="btn pri block" id="agwa" data-a="agendou" data-track="wa" target="_blank" rel="noopener">${I.cal}Agendar pelo WhatsApp</a></div><div id="agok" role="status"></div></div>`}
         </aside>
       </div>
 
@@ -397,16 +397,36 @@
     </main>
     ${vendido ? '' : `<div class="buybar" id="buybar" aria-hidden="true"><div class="bb-p"><small>${esc(m.modelo)} ${m.ano}</small><b>${brl(m.preco)}</b></div><a class="btn sm ghost" href="#agenda" data-a="toagenda">${I.cal}Test-drive</a><a class="btn sm wa" data-track="wa" target="_blank" rel="noopener" href="${wa(`Olá! Tenho interesse no ${titulo} de ${brl(m.preco)} que vi no site. Ainda está disponível?`)}">${I.wa}Tenho interesse</a></div>`}` + footer();
   }
-  function galSlide(m) {
+  /* cada foto tem duas camadas: a miniatura (já baixada na lista, aparece na hora) e a grande por cima */
+  function galSlides(m) {
     if (!m.fotos.length) return fotoHTML(m, true);
-    return `<img src="${img(m.fotos[galIdx])}" alt="${esc(m.marca + ' ' + m.modelo)}, foto ${galIdx + 1} de ${m.fotos.length}">`;
+    return m.fotos.map((f, i) => {
+      const p = thumb(f), g = img(f), alt = `${esc(nome(m))}, foto ${i + 1} de ${m.fotos.length}`, src = i ? 'data-src' : 'src';
+      return `<div class="gs" ${i ? 'style="visibility:hidden"' : ''}>${p === g ? '' : `<img class="base" ${src}="${p}" alt="" draggable="false">`}<img class="${p === g ? 'base' : 'alta'}" ${src}="${g}" alt="${alt}" draggable="false"></div>`;
+    }).join('');
   }
   function agendaUpdate(m) {
     const a = $('#agwa'); if (!a) return;
     const d = $('#sdias .on'), p = $('#sper .on');
     const dt = new Date(d.dataset.v + 'T12:00:00');
-    a.href = wa(`Olá! Quero agendar uma visita para ver o ${m.marca} ${m.modelo} ${m.ano} no dia ${dt.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' })}, de ${p.dataset.v}.`);
+    const quando = `${dt.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' })}, de ${p.dataset.v}`;
+    a.dataset.quando = quando;
+    a.href = wa(`Olá! Quero agendar uma visita para ver o ${m.marca} ${m.modelo} ${m.ano} no dia ${quando}.`);
   }
+  /* depois de tocar em agendar, o quadro vira um "check". No celular o WhatsApp cobre
+     o site na hora, então a animação toca de novo quando a pessoa volta */
+  let agVolta = 0;
+  function agendaOk() {
+    const a = $('#agwa'), ok = $('#agok'); if (!a || !ok) return;
+    const q = a.dataset.quando;
+    ok.innerHTML = `${CHECK}<b>Pedido pronto!</b><p><strong>${esc(q.charAt(0).toUpperCase() + q.slice(1))}.</strong> Envie a mensagem no WhatsApp e a loja confirma por lá.</p><div><a class="btn sm ghost" href="${a.href}" target="_blank" rel="noopener">${I.wa}Abrir o WhatsApp</a><button class="link" data-a="reagenda">Escolher outro dia</button></div>`;
+    $('#agenda').classList.add('feito'); agVolta = performance.now();
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { if (performance.now() - agVolta > 4000) agVolta = 0; return; }
+    const c = agVolta && $('#agenda.feito .chk'); agVolta = 0;
+    if (c) c.replaceWith(c.cloneNode(true));
+  });
 
   /* ---------------- favoritos ---------------- */
   function favRender() {
@@ -424,7 +444,7 @@
     const had = favs.includes(id);
     favs = had ? favs.filter(x => x !== id) : favs.concat(id);
     store.set('favs', favs);
-    $$(`.fav[data-id="${id}"]`).forEach(b => { b.classList.toggle('on', !had); b.setAttribute('aria-pressed', String(!had)); });
+    $$(`.fav[data-id="${id}"]`).forEach(b => { b.classList.toggle('on', !had); b.setAttribute('aria-pressed', String(!had)); b.classList.remove('bate', 'solta'); void b.offsetWidth; b.classList.add(had ? 'solta' : 'bate'); });
     favRender();
     toast(had ? 'Removido dos favoritos' : 'Salvo nos favoritos ♥');
   }
@@ -516,15 +536,20 @@
       app.innerHTML = motoPage(decodeURIComponent(a));
       const m0 = byId(decodeURIComponent(a)), m = m0 && m0.status !== 'preparando' ? m0 : null;
       document.title = m ? `${m.marca} ${m.modelo} ${m.ano} | GIH Autos` : 'Carro não encontrado | GIH Autos';
-      scrollTo(0, 0);
+      scrollTo({ top: 0, behavior: 'instant' });
       if (m && m.frames360 && m.frames360.length > 1) viewer = window.Viewer360.mount($('#v360'), m.frames360.map(img));
-      if (m) { agendaUpdate(m); bindSwipe(); bindBuybar(); if (window.GIH) window.GIH.track(m.id, 'v'); }
+      if (m) { agendaUpdate(m); galMonta(m); bindBuybar(); if (window.GIH) window.GIH.track(m.id, 'v'); }
       enter();
     } else {
       const jaHome = app.dataset.view === 'home';
-      if (!jaHome) { app.innerHTML = home(); enter(); }
+      if (!jaHome) {
+        app.innerHTML = home(); enter();
+        /* voltando de um carro: nada de reanimar a página, ela já foi vista */
+        if (voltaY !== null) $$('.rv,.stg,.split', app).forEach(el => el.classList.add('in'));
+      }
       document.title = 'GIH Autos | Loja de Carros';
-      if (p === 'sec' && a) {
+      if (!jaHome && voltaY !== null) scrollTo({ top: voltaY, behavior: 'instant' });
+      else if (p === 'sec' && a) {
         requestAnimationFrame(() => { const el = document.getElementById(a); if (el) el.scrollIntoView({ behavior: jaHome && !RM ? 'smooth' : 'auto', block: 'start' }); });
       } else if (!jaHome) scrollTo(0, 0);
       if (jaHome) { onScroll(); return; }
@@ -533,7 +558,7 @@
     after();
   }
   function enter() {
-    if (RM) return;
+    if (RM || semEntrada) { app.classList.remove('enter'); return; }
     app.classList.remove('enter'); void app.offsetWidth; app.classList.add('enter');
   }
   /* barra fixa de compra no celular (página do carro) */
@@ -556,7 +581,52 @@
     if ($('.achar-seg')) pilula($('.achar-seg'));
     if ($('#loader').classList.contains('out')) document.body.classList.add('ready');
   }
-  addEventListener('hashchange', route);
+
+  /* ---------------- a página do carro nasce da foto tocada ----------------
+     Usa a View Transitions API. Onde ela não existe, ou para quem pede menos
+     movimento, a página só abre como antes. */
+  let clique = null, homeY = null, voltaY = null, semEntrada = false, gesto = false, vtN = 0, vtAlvo = null;
+  document.addEventListener('click', e => {
+    const c = e.target.closest('.card .cover');
+    clique = { t: performance.now(), foto: c ? $('.ph', c.parentNode) : null };
+  }, true);
+  /* no gesto de voltar do celular o próprio navegador já anima */
+  addEventListener('popstate', e => { gesto = !!e.hasUAVisualTransition; });
+  const naTela = el => { if (!el) return false; const r = el.getBoundingClientRect(); return r.height > 0 && r.bottom > 80 && r.top < innerHeight - 40; };
+  async function fotoPronta(el) {
+    const i = $('img', el); if (!i) return;
+    i.loading = 'eager';
+    if (!i.complete) await Promise.race([i.decode().catch(() => {}), new Promise(r => setTimeout(r, 200))]);
+    if (i.naturalWidth) { i.classList.add('ok'); encaixa(i); }
+  }
+  function navegar(ev) {
+    if (!booted) return;
+    const vez = ++vtN, praCarro = /^#\/carro\/./.test(location.hash), view = app.dataset.view;
+    const cl = clique && performance.now() - clique.t < 500 ? clique : null; clique = null;
+    const doCelular = gesto; gesto = false;
+    if (view === 'home' && praCarro) homeY = scrollY;
+    const voltou = !cl && view === 'moto' && !praCarro && homeY !== null;
+    voltaY = voltou ? homeY : null;
+    const de = praCarro ? cl && cl.foto : voltou ? $('#galmain') : null;
+    const anima = document.startViewTransition && !RM && !doCelular && !document.hidden && (praCarro ? de : voltou);
+    if (vtAlvo && vtAlvo !== de) vtAlvo.style.viewTransitionName = '';
+    if (!anima) { route(); voltaY = null; return; }
+    const velho = (/#\/carro\/(.+)$/.exec(ev.oldURL) || [])[1];
+    if (naTela(de)) de.style.viewTransitionName = 'foto'; else if (de) de.style.viewTransitionName = '';
+    let para = null;
+    const vt = document.startViewTransition(async () => {
+      if (vez !== vtN) return; /* já tocou em outra coisa: a próxima desenha */
+      if (de) de.style.viewTransitionName = '';
+      semEntrada = true; route(); semEntrada = false; voltaY = null;
+      para = praCarro ? $('#galmain') : $$('.card .cover', app).filter(a => a.getAttribute('href') === '#/carro/' + velho).map(a => $('.ph', a.parentNode)).find(naTela);
+      if (!para) return;
+      para.classList.add('ja'); para.style.viewTransitionName = 'foto'; vtAlvo = para;
+      await fotoPronta(para);
+    });
+    vt.ready.catch(() => {}); vt.updateCallbackDone.catch(() => {});
+    vt.finished.catch(() => {}).then(() => { if (para) para.classList.remove('ja'); if (vez === vtN && para) { para.style.viewTransitionName = ''; vtAlvo = null; } });
+  }
+  addEventListener('hashchange', navegar);
 
   /* ---------------- eventos ---------------- */
   document.addEventListener('click', e => {
@@ -587,6 +657,8 @@
       case 'galto': galGo(+t.dataset.i, false); break;
       case 'toagenda': e.preventDefault(); { const ag = $('#agenda'); if (ag) { ag.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' }); ag.classList.remove('flash'); void ag.offsetWidth; ag.classList.add('flash'); } } break;
       case 'sdia': case 'sper': $$(`[data-a="${a}"]`).forEach(b => b.classList.toggle('on', b === t)); agendaUpdate(byId(location.hash.split('/')[2])); break;
+      case 'agendou': setTimeout(agendaOk, 80); break;
+      case 'reagenda': agVolta = 0; $('#agenda').classList.remove('feito'); $('#agok').innerHTML = ''; break;
       case 'tosim': e.preventDefault(); $('#fsim').scrollIntoView({ behavior: RM ? 'auto' : 'smooth' }); break;
       case 'share': {
         const url = location.href, title = document.title;
@@ -596,25 +668,86 @@
       }
     }
   });
-  function galGo(n, rel) {
-    const m = byId(decodeURIComponent(location.hash.split('/')[2] || '')); if (!m || m.fotos.length < 2) return;
-    const prev = galIdx;
-    galIdx = rel ? (galIdx + n + m.fotos.length) % m.fotos.length : n;
-    if (galIdx === prev) return;
-    const box = $('#galmain'); box.dataset.dir = (rel ? n : galIdx - prev) > 0 ? 'next' : 'prev';
-    box.innerHTML = galSlide(m);
-    $$('#thumbs button').forEach((b, i) => b.classList.toggle('on', i === galIdx));
-    const dots = $('#galdots'); if (dots) $$('i', dots).forEach((d, i) => d.classList.toggle('on', i === galIdx));
+  /* ---------------- galeria que acompanha o dedo ----------------
+     pos = foto na tela, com fração no meio do caminho (dá a volta sem fim).
+     Uma mola leva pos até alvo. Pôr o dedo segura a foto onde ela estiver;
+     tocar de novo na seta só muda o alvo: nada trava nem espera a animação. */
+  let G = null;
+  const mod = (a, n) => ((a % n) + n) % n;
+  function galMonta(m) {
+    if (G) cancelAnimationFrame(G.raf);
+    G = null;
+    const box = $('#galmain'), n = m.fotos.length; if (!box || n < 2) return;
+    const g = G = { box, n, fotos: $$('.gs', box), pos: 0, alvo: 0, v: 0, raf: 0, d: null };
+    box.addEventListener('dragstart', e => e.preventDefault());
+    box.addEventListener('pointerdown', e => {
+      if (!e.isPrimary || e.button) return;
+      cancelAnimationFrame(g.raf); g.raf = 0; g.v = 0;
+      g.d = { id: e.pointerId, x: e.clientX, y: e.clientY, p0: g.pos, on: false, h: [] };
+      try { box.setPointerCapture(e.pointerId); } catch (er) { /* ponteiro já saiu */ }
+    });
+    box.addEventListener('pointermove', e => {
+      const d = g.d; if (!d || e.pointerId !== d.id) return;
+      if (!d.on) {
+        if (Math.abs(e.clientX - d.x) < 6 || Math.abs(e.clientX - d.x) < Math.abs(e.clientY - d.y)) return;
+        d.on = true; d.x = e.clientX; box.classList.add('pega');
+      }
+      g.pos = d.p0 - (e.clientX - d.x) / box.clientWidth;
+      d.h.push([e.timeStamp, g.pos]); while (d.h.length > 2 && e.timeStamp - d.h[0][0] > 90) d.h.shift();
+      galPinta(); galMarca(Math.round(g.pos));
+    });
+    const solta = e => {
+      const d = g.d; if (!d || e.pointerId !== d.id) return;
+      g.d = null; box.classList.remove('pega');
+      if (d.on) {
+        const a = d.h[0], b = d.h[d.h.length - 1], dt = a && b ? (b[0] - a[0]) / 1000 : 0;
+        const v = dt > 0.004 && e.timeStamp - b[0] < 80 ? Math.max(-6, Math.min(6, (b[1] - a[1]) / dt)) : 0;
+        const casa = Math.round(d.p0); let vai = Math.round(g.pos + v * 0.18);
+        if (vai === casa && Math.abs(v) > 0.5) vai = v > 0 ? Math.floor(g.pos) + 1 : Math.ceil(g.pos) - 1;
+        g.alvo = Math.max(casa - 1, Math.min(casa + 1, vai)); g.v = v;
+      }
+      galAnda();
+    };
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => box.addEventListener(t, solta));
+    galPinta();
   }
-  function bindSwipe() {
-    const g = $('#galmain'); if (!g || g.dataset.sw) return; g.dataset.sw = 1;
-    let x0 = null, y0 = 0;
-    g.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
-    g.addEventListener('touchend', e => {
-      if (x0 === null) return;
-      const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
-      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.3) galGo(dx < 0 ? 1 : -1, true);
-    }, { passive: true });
+  function galPinta() {
+    const g = G; g.fotos.forEach((s, i) => {
+      let d = mod(i - g.pos, g.n); if (d > g.n / 2) d -= g.n;
+      const perto = Math.abs(d) < 0.999;
+      s.style.visibility = perto ? '' : 'hidden';
+      if (perto) s.style.transform = d ? `translate3d(calc(${(d * 100).toFixed(3)}% + ${(d * 12).toFixed(2)}px),0,0)` : '';
+      /* a vizinha já fica com a miniatura pronta; a grande só vem quando ela aparece */
+      if (Math.abs(d) < 1.01) $$('img[data-src]', s).forEach(f => { if (perto || f.className === 'base') { f.src = f.dataset.src; f.removeAttribute('data-src'); } });
+    });
+  }
+  function galMarca(k) {
+    const i = mod(k, G.n); if (i === galIdx) return; galIdx = i;
+    $$('#galdots i').forEach((d, j) => d.classList.toggle('on', j === i));
+    const tb = $('#thumbs'); if (!tb) return;
+    $$('button', tb).forEach((b, j) => b.classList.toggle('on', j === i));
+    const b = tb.children[i]; if (b && tb.scrollWidth > tb.clientWidth) tb.scrollTo({ left: b.offsetLeft - tb.offsetLeft - (tb.clientWidth - b.offsetWidth) / 2, behavior: RM ? 'auto' : 'smooth' });
+  }
+  function galAnda() {
+    const g = G; galMarca(g.alvo);
+    const fim = () => { g.alvo = mod(g.alvo, g.n); g.pos = g.alvo; g.v = 0; g.raf = 0; galPinta(); };
+    if (RM) return fim();
+    if (g.raf || g.d) return;
+    let t0 = 0;
+    const passo = t => {
+      if (g !== G || !g.box.isConnected) { g.raf = 0; return; }
+      const dt = t0 ? Math.min(0.04, (t - t0) / 1000) : 1 / 60; t0 = t;
+      for (let i = 0, h = dt / 4; i < 4; i++) { g.v += (-210 * (g.pos - g.alvo) - 28 * g.v) * h; g.pos += g.v * h; }
+      if (Math.abs(g.pos - g.alvo) < 0.001 && Math.abs(g.v) < 0.02) return fim();
+      galPinta(); g.raf = requestAnimationFrame(passo);
+    };
+    g.raf = requestAnimationFrame(passo);
+  }
+  function galGo(n, rel) {
+    if (!G) return;
+    if (rel) G.alvo = Math.round(G.alvo) + n;
+    else { let d = mod(n - G.alvo, G.n); if (d > G.n / 2) d -= G.n; G.alvo += d; }
+    galAnda();
   }
   /* cliques no WhatsApp por carro (aparecem no painel) */
   document.addEventListener('click', e => {

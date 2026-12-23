@@ -428,13 +428,13 @@ tr.salvo td{animation:salvo 1.8s var(--ease)}
 .aj-b .btn.pri{background:var(--gold2);border-color:var(--gold2)}
 .aj-pts{display:flex;gap:5px}.aj-pts i{width:7px;height:7px;border-radius:4px;background:rgba(11,21,38,.18)}.aj-pts i.on{width:18px;background:var(--gold2)}.aj-pts i.ok{background:var(--gold2)}
 #aj-balao.fim{left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;padding:24px 22px 20px;width:min(360px,calc(100vw - 24px));animation:chega .35s var(--ease)}
-#aj-balao .ok{display:grid;place-items:center;width:52px;height:52px;margin:0 auto 12px;border-radius:50%;background:#1fa35c;color:#fff}#aj-balao .ok svg{width:26px}
+#aj-balao>.ok{display:grid;place-items:center;width:52px;height:52px;margin:0 auto 12px;border-radius:50%;background:#1fa35c;color:#fff}#aj-balao>.ok svg{width:52px;height:52px;color:rgba(255,255,255,.45)}#aj-balao>.ok .chk path{stroke:#fff}
 #aj-balao.fim .aj-b{justify-content:center;margin-top:18px}
 
 /* aviso com botão */
 .pn #toast{display:flex;align-items:center;gap:16px;font:600 15px/1.35 var(--body);letter-spacing:0;text-transform:none;z-index:300;padding:13px 18px;width:max-content;text-align:left}
 #toast button,#toast a{color:var(--gold);font-weight:700;white-space:nowrap;padding:6px 0}
 #toast button:hover,#toast a:hover{text-decoration:underline}
-@media (min-width:900px){.pn #toast{left:calc(50% + var(--lat)/2)}}
+@media (min-width:900px){.pn #toast{left:calc(50% + var(--lat)/2)}.pn #festa{left:var(--lat)}}
 @media (max-width:899px){.pn #toast{bottom:calc(92px + env(safe-area-inset-bottom))}}
 @media (prefers-reduced-motion:reduce){#aj-anel::after{display:none}}

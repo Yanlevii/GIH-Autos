@@ -259,8 +259,7 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:200;op
 .fav svg{width:19px;height:19px}
 .fav:hover{transform:scale(1.12);color:var(--gold)}
 .fav.on{color:var(--gold);border-color:var(--gold)}
-.fav.on svg{fill:currentColor;animation:pop .45s var(--spring)}
-@keyframes pop{0%{transform:scale(.4)}100%{transform:scale(1)}}
+.fav.on svg{fill:currentColor}
 .card .cc{position:absolute;left:14px;bottom:12px;z-index:2;font:400 46px/1 var(--disp);color:rgba(255,255,255,.12);letter-spacing:.02em;transition:color .4s}
 .card:hover .cc{color:rgba(59,142,232,.35)}
 .card .bd{padding:16px 18px 18px;display:flex;flex-direction:column;gap:10px;flex:1}
@@ -467,8 +466,7 @@ main [id]{scroll-margin-top:84px}
 @media (max-width:980px){.pdp{grid-template-columns:1fr}}
 .gal{position:relative}
 .gal-main{position:relative;border-radius:24px;overflow:hidden;background:radial-gradient(120% 80% at 50% 100%,#10203a,#0f1116 70%);aspect-ratio:4/3;border:1px solid var(--line)}
-.gal-main img{width:100%;height:100%;object-fit:cover;animation:galin .7s var(--ease)}
-@keyframes galin{from{opacity:0;transform:scale(1.05)}}
+.gal-main img{width:100%;height:100%;object-fit:cover}
 .gal-main .nophoto svg{width:70%}
 .gal-nav{position:absolute;inset:50% 14px auto;display:flex;justify-content:space-between;transform:translateY(-50%);pointer-events:none}
 .gal-nav button{pointer-events:auto;width:48px;height:48px;border-radius:50%;background:rgba(8,9,12,.7);backdrop-filter:blur(6px);border:1px solid var(--line2);display:grid;place-items:center;transition:all .3s}
@@ -598,12 +596,6 @@ main [id]{scroll-margin-top:84px}
 @keyframes shim{to{background-position:-250% 0}}
 .card .ph img,.gal-main img,.mini .ph img{opacity:0;transition:opacity .6s var(--ease),transform 1s var(--ease)}
 .card .ph img.ok,.gal-main img.ok,.mini .ph img.ok{opacity:1}
-.gal-main img{animation:none}
-.gal-main img.ok{animation:galin .6s var(--ease)}
-.gal-main[data-dir=next] img.ok{animation:galnext .5s var(--ease)}
-.gal-main[data-dir=prev] img.ok{animation:galprev .5s var(--ease)}
-@keyframes galnext{from{opacity:0;transform:translateX(6%)}}
-@keyframes galprev{from{opacity:0;transform:translateX(-6%)}}
 .gal-dots{display:none;justify-content:center;gap:6px;margin-top:12px}
 .gal-dots i{width:6px;height:6px;border-radius:3px;background:var(--line2);transition:width .35s var(--spring),background .3s}
 .gal-dots i.on{width:22px;background:var(--gold)}
@@ -654,7 +646,7 @@ body.has-bb .ftr{padding-bottom:110px}
 .card .ph img.inteira,.gal-main img.inteira{object-fit:contain;
   -webkit-mask-image:linear-gradient(var(--lado),transparent var(--sobra),#000 calc(var(--sobra) + 9%),#000 calc(91% - var(--sobra)),transparent calc(100% - var(--sobra)));
   mask-image:linear-gradient(var(--lado),transparent var(--sobra),#000 calc(var(--sobra) + 9%),#000 calc(91% - var(--sobra)),transparent calc(100% - var(--sobra)))}
-.card .ph.com-fundo::before,.gal-main.com-fundo::before{inset:-24px;background:var(--fundo) center/cover;filter:blur(22px) brightness(.42) saturate(1.25);animation:none}
+.card .ph.com-fundo::before,.gs.com-fundo::before{content:"";position:absolute;z-index:-1;inset:-24px;background:var(--fundo) center/cover;filter:blur(22px) brightness(.42) saturate(1.25);animation:none}
 .card:hover .ph img.inteira{transform:none}
 
 /* selo de carro recém-cadastrado */
@@ -702,3 +694,47 @@ body.has-bb .ftr{padding-bottom:110px}
   .pf{min-height:150px;padding:18px;gap:18px}
 }
 .quick.dois{grid-template-columns:1fr 1fr}
+
+/* =========================================================
+   Quatro animações (dez/2026, 3ª rodada)
+   ========================================================= */
+/* 1. "check" que se desenha ao concluir */
+.chk{width:64px;height:64px;color:var(--gold);stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+.chk circle{stroke-width:3;stroke-dasharray:1;stroke-dashoffset:1;transform:rotate(-90deg);transform-origin:50% 50%;animation:traco .5s .05s var(--ease) forwards}
+.chk path{stroke-width:5;stroke-dasharray:1;stroke-dashoffset:1;stroke:var(--txt);animation:traco .3s .4s var(--ease) forwards}
+@keyframes traco{to{stroke-dashoffset:0}}
+#agok:empty,#agenda.feito #agform{display:none}
+#agok{display:grid;justify-items:center;gap:8px;padding:18px 0 4px;text-align:center}
+#agok>b{font:400 28px/1.1 var(--disp);text-transform:uppercase;margin-top:6px}
+#agok p{color:var(--mute);max-width:34ch;line-height:1.5}
+#agok strong{color:var(--txt)}
+#agok>div{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 18px;margin-top:10px}
+#agok .link{min-height:44px}
+#agok>:not(.chk){animation:chega .4s .3s var(--ease) both}
+#festa{position:fixed;inset:0;z-index:290;display:grid;place-items:center;pointer-events:none}
+#festa>div{display:grid;justify-items:center;gap:6px;max-width:min(360px,calc(100vw - 48px));padding:28px 36px 26px;border-radius:26px;background:#14181f;border:1px solid var(--line2);box-shadow:0 30px 90px rgba(0,0,0,.6);text-align:center;animation:festa .42s var(--spring) both}
+#festa b{font:400 30px/1.1 var(--disp);text-transform:uppercase;margin-top:10px;overflow-wrap:anywhere}
+#festa small{color:var(--mute);font-size:15px}
+#festa.sai>div{opacity:0;transform:scale(.97);transition:opacity .24s,transform .24s;animation:none}
+@keyframes festa{from{opacity:0;transform:scale(.88) translateY(10px)}}
+
+/* 2. a página do carro abre a partir da foto tocada (e volta para ela) */
+::view-transition{pointer-events:none}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.26s}
+::view-transition-group(foto){animation-duration:.44s;animation-timing-function:var(--ease)}
+::view-transition-old(foto),::view-transition-new(foto){width:100%;height:100%;object-fit:cover;border-radius:22px;overflow:clip;animation-duration:.3s}
+.ja>img,.ja .base{opacity:1!important;transition:none!important}
+
+/* 3. galeria: a foto anda junto com o dedo */
+.gs{position:absolute;inset:0;overflow:hidden;isolation:isolate;border-radius:inherit}
+.gs img{position:absolute;inset:0;transition:opacity .35s linear;user-select:none;-webkit-user-drag:none}
+.gal-main.arrasta{cursor:grab;touch-action:pan-y pinch-zoom}
+.gal-main.pega{cursor:grabbing}
+.gal-main.arrasta .gs{will-change:transform}
+
+/* 4. coração com um elástico leve, só ao tocar */
+.fav.bate svg{animation:bate .5s ease-out}
+.fav.solta svg{animation:solta .28s ease-out}
+@keyframes bate{0%{transform:scale(1)}22%{transform:scale(.8)}50%{transform:scale(1.2)}72%{transform:scale(.95)}100%{transform:scale(1)}}
+@keyframes solta{40%{transform:scale(.84)}}
+.side .fav{width:44px;height:44px;align-self:center}.side .row .ico-btn{align-self:center}

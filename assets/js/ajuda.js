@@ -130,7 +130,7 @@
     const g = G.g; G.fim = true;
     const b = $('#aj-balao'), a = $('#aj-anel'); if (a) a.classList.remove('on');
     b.className = 'fim on'; b.removeAttribute('style');
-    b.innerHTML = `<span class="ok">${I.check}</span><b>${g.fim}</b><div class="aj-b"><button class="btn sm ghost" data-j="menu">Outra dúvida</button><button class="btn sm pri" data-j="sair">Fechar</button></div>`;
+    b.innerHTML = `<span class="ok">${window.UI.CHECK}</span><b>${g.fim}</b><div class="aj-b"><button class="btn sm ghost" data-j="menu">Outra dúvida</button><button class="btn sm pri" data-j="sair">Fechar</button></div>`;
     const este = G; setTimeout(() => { if (G === este) encerrar(); }, 9000);
   }
   /* o painel avisa o que a pessoa fez */

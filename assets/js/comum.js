@@ -35,7 +35,7 @@
   /* a caixa é 4:3, como as fotos. Foto de outro formato aparece inteira,
      com ela mesma desfocada no fundo, em vez de cortada. */
   function encaixa(i) {
-    const box = i.closest('.ph,.gal-main'); if (!box || !i.naturalWidth) return;
+    const box = i.closest('.ph,.gs,.gal-main'); if (!box || !i.naturalWidth) return;
     const r = i.naturalWidth / i.naturalHeight / (4 / 3), outro = Math.abs(r - 1) > 0.05;
     i.classList.toggle('inteira', outro);
     if (outro) {
@@ -134,5 +134,18 @@
     </article>`;
   }
 
-  window.UI = { esc, brl, brl2, num, sem, pmt, parcelaFin, parcelaCartao, junta, nome, nomeCompleto, estiloNome, ehNovo, img, thumb, encaixa, I, SIL, fotoHTML, cardHTML };
+  /* "check" que se desenha sozinho: fecha bem uma tarefa (test-drive, publicar carro) */
+  const CHECK = '<svg class="chk" viewBox="0 0 64 64" fill="none" aria-hidden="true"><circle cx="32" cy="32" r="28" pathLength="1"/><path d="m20.5 33 8.2 8.2L44.5 24.5" pathLength="1"/></svg>';
+  /* cartão no meio da tela por menos de 2 s. Não bloqueia clique nem rolagem;
+     o texto também sai no aviso do rodapé, por isso fica fora do leitor de tela */
+  let tf;
+  function festa(titulo, sub = '') {
+    clearTimeout(tf); const velho = document.getElementById('festa'); if (velho) velho.remove();
+    const el = document.createElement('div'); el.id = 'festa'; el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = `<div>${CHECK}<b>${esc(titulo)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div>`;
+    document.body.append(el);
+    tf = setTimeout(() => { el.classList.add('sai'); tf = setTimeout(() => el.remove(), 260); }, 1700);
+  }
+
+  window.UI = { CHECK, festa, esc, brl, brl2, num, sem, pmt, parcelaFin, parcelaCartao, junta, nome, nomeCompleto, estiloNome, ehNovo, img, thumb, encaixa, I, SIL, fotoHTML, cardHTML };
 })();
