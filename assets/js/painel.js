@@ -232,7 +232,7 @@
           <button data-a="ajuda" data-g="ajuda" data-dica="O que você quer fazer?">${I.help}<span>Ajuda</span></button>
           <a href="./" target="_blank" rel="noopener" data-dica="Ver o site da loja">${I.ext}<span>Ver o site</span></a>
           <button data-a="sair" data-dica="Sair do painel">${I.out}<span>Sair</span></button>
-          <p>${N.ligado ? `Tudo o que você salva aparece no site.<br>${esc(N.usuario.email)}` : 'Demonstração: o que você muda fica salvo só neste computador.'}</p>
+          <p>${N.ligado ? `Conectado ao banco da loja.<br>${esc(N.usuario.email)}` : 'Demonstração: o que você muda fica salvo só neste computador.'}</p>
         </div>
       </aside>
       <header class="pn-top"><a class="pn-brand" href="#/inicio"><span class="em">${EMBLEM}</span><b>GIH<small>Painel da loja</small></b></a>
