@@ -1,0 +1,9 @@
+COLE AQUI A CONFIGURACAO DO FIREBASE
+
+Como fazer:
+1. Apague tudo o que esta neste arquivo.
+2. Cole o codigo que o Firebase mostra em "Seus apps" (aquele com apiKey e projectId).
+3. Salve em "Commit changes".
+
+Pode colar o bloco inteiro, do jeito que o Firebase mostra.
+Este codigo e publico e pode ficar aqui. Senha NUNCA vai neste arquivo.

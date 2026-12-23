@@ -1,0 +1,36 @@
+rules_version = '2';
+
+// GIH AUTOS: quem pode ler e quem pode mudar cada coisa.
+// Todo mundo le so o que aparece no site. Mudar, so o usuario da loja.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // codigo (UID) do usuario da loja. Para mais de um: ['codigo1', 'codigo2']
+    function daLoja() {
+      return request.auth != null && request.auth.uid in ['COLE_AQUI_O_CODIGO_DO_USUARIO'];
+    }
+
+    // vitrine: so os dados que o site mostra, sem placa e sem preparacao
+    match /site/vitrine {
+      allow get: if true;
+      allow write: if daLoja();
+    }
+
+    // fotos: publica so a foto de carro que esta no site
+    match /fotos/{id} {
+      allow get: if daLoja() || resource.data.pub == true;
+      allow list, write: if daLoja();
+    }
+    match /minis/{id} {
+      allow get: if daLoja() || resource.data.pub == true;
+      allow list, write: if daLoja();
+    }
+
+    // ficha completa dos carros: so a loja
+    match /carros/{id} {
+      allow read, write: if daLoja();
+    }
+
+    // o que nao esta escrito aqui fica fechado
+  }
+}
