@@ -452,5 +452,5 @@ tr.salvo td{animation:salvo 1.8s var(--ease)}
 .pn-login .cd{font-family:ui-monospace,monospace;font-size:14px;word-break:break-all;user-select:all}
 .pn-leva{display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:18px}
 .pn-leva>div{flex:1 1 280px}
-.pn-leva h2{margin-bottom:6px}
+.pn-leva h2{margin-bottom:6px;font-size:clamp(24px,2.4vw,30px);line-height:1.1}
 .pn-foot{display:flex;gap:10px 26px;flex-wrap:wrap}

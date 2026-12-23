@@ -1,2 +1,0 @@
-apiKey: "falsa",
-projectId: "gih-falso"
