@@ -27,15 +27,16 @@
   const ehNovo = m => !!m.criadoEm && Date.now() - m.criadoEm < 7 * 864e5;
 
   /* ---------------- fotos ---------------- */
-  /* nome de arquivo (assets/img/carros), data URL (enviada pelo painel) ou {f, t} */
+  /* nome de arquivo (assets/img/carros), data URL, {f, t} (enviada agora pelo painel) ou {id} (guardada no banco) */
+  const doBanco = f => f.id && !f.f;
   const isUrl = f => /^(data:|https?:|blob:)/.test(f);
   const asset = n => 'assets/img/carros/' + String(n).replace(/\.(jpe?g|png)$/i, '.webp');
-  const img = f => !f ? '' : typeof f === 'object' ? f.f : isUrl(f) ? f : asset(f);
-  const thumb = f => !f ? '' : typeof f === 'object' ? (f.t || f.f) : isUrl(f) ? f : asset(String(f).replace(/\.(jpe?g|png|webp)$/i, '-t.$1'));
+  const img = f => !f ? '' : typeof f === 'object' ? (doBanco(f) ? window.BANCO.foto(f.id, 'f') : f.f) : isUrl(f) ? f : asset(f);
+  const thumb = f => !f ? '' : typeof f === 'object' ? (doBanco(f) ? window.BANCO.foto(f.id, 't') : f.t || f.f) : isUrl(f) ? f : asset(String(f).replace(/\.(jpe?g|png|webp)$/i, '-t.$1'));
   /* a caixa é 4:3, como as fotos. Foto de outro formato aparece inteira,
      com ela mesma desfocada no fundo, em vez de cortada. */
   function encaixa(i) {
-    const box = i.closest('.ph,.gs,.gal-main'); if (!box || !i.naturalWidth) return;
+    const box = i.closest('.ph,.gs,.gal-main'); if (!box || !i.naturalWidth || window.BANCO.pendente(i)) return;
     const r = i.naturalWidth / i.naturalHeight / (4 / 3), outro = Math.abs(r - 1) > 0.05;
     i.classList.toggle('inteira', outro);
     if (outro) {

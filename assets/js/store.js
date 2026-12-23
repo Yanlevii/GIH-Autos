@@ -1,11 +1,11 @@
 /* =========================================================
    GIH AUTOS — armazenamento do estoque
    ---------------------------------------------------------
-   Versão de demonstração: o que a loja muda no painel fica
+   Com o banco ligado (banco/configuracao.txt), o site lê de lá
+   (banco.js) e o painel grava lá (banco-painel.js).
+   Sem banco é a demonstração: o que a loja muda no painel fica
    salvo NESTE aparelho (IndexedDB). O site lê daqui primeiro;
    se não houver nada salvo, usa o estoque de assets/js/data.js.
-   Na versão online, estas mesmas funções passam a falar com o
-   banco de dados, e o resto do site continua igual.
    ========================================================= */
 (function () {
   'use strict';
@@ -81,12 +81,19 @@
     return lista;
   }
 
+  const padrao = () => clone(window.ESTOQUE).map(norm);
   window.GIH = {
-    isoLocal,
-    /** estoque atual: o salvo no aparelho, ou o padrão do data.js */
+    isoLocal, norm,
+    /** o que o site mostra. Banco fora do ar: a última cópia vista aqui, ou o padrão do data.js */
+    async site(agora) {
+      if (!(await window.BANCO.config())) return this.estoque();
+      const l = await (agora ? window.BANCO.vitrine() : window.BANCO.estoque());
+      return l ? l.map(norm) : padrao();
+    },
+    /** estoque deste aparelho: o salvo aqui, ou o padrão do data.js */
     async estoque() {
       const salvo = await get('estoque');
-      if (!Array.isArray(salvo)) return clone(window.ESTOQUE).map(norm);
+      if (!Array.isArray(salvo)) return padrao();
       return ((await get('versao')) >= VERSAO ? salvo : migrar(salvo)).map(norm);
     },
     async salvar(lista) { await set('estoque', lista); await set('versao', VERSAO); try { localStorage.setItem('ga_rev', String(Date.now())); } catch (e) {} },

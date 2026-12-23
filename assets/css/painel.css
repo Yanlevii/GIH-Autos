@@ -438,3 +438,19 @@ tr.salvo td{animation:salvo 1.8s var(--ease)}
 @media (min-width:900px){.pn #toast{left:calc(50% + var(--lat)/2)}.pn #festa{left:var(--lat)}}
 @media (max-width:899px){.pn #toast{bottom:calc(92px + env(safe-area-inset-bottom))}}
 @media (prefers-reduced-motion:reduce){#aj-anel::after{display:none}}
+
+/* ---------- login e banco online ---------- */
+.pn-lf{display:grid;gap:14px;width:100%}
+.pn-lf .er{color:#ff8d8d;font-size:14.5px;min-height:1.3em;margin:0}
+.pn-login-card .btn:disabled{opacity:.6}
+.pn-login-card button.link{background:none;border:0}
+.pn-espera{display:flex;align-items:center;gap:12px}
+.pn-espera i{width:18px;height:18px;flex:none;border-radius:50%;border:2.5px solid var(--line2);border-top-color:var(--gold);animation:pn-gira .8s linear infinite}
+@keyframes pn-gira{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.pn-espera i{animation-duration:3s}}
+.pn-regras{margin:0;padding-left:20px;display:grid;gap:8px;line-height:1.45}
+.pn-login .cd{font-family:ui-monospace,monospace;font-size:14px;word-break:break-all;user-select:all}
+.pn-leva{display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:18px}
+.pn-leva>div{flex:1 1 280px}
+.pn-leva h2{margin-bottom:6px}
+.pn-foot{display:flex;gap:10px 26px;flex-wrap:wrap}

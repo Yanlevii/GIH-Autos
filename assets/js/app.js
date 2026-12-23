@@ -234,8 +234,10 @@
   function pilula(seg) { const on = $('button.on', seg), p = $('.pill', seg); if (on && p) { p.style.left = on.offsetLeft + 'px'; p.style.width = on.offsetWidth + 'px'; } }
 
   /* ---------------- HOME ---------------- */
+  const destaqueHero = () => publicas().find(m => m.destaque && m.fotos.length && m.status === 'disponivel') || publicas().find(m => m.fotos.length) || null;
+  const heroCard = m => m ? `<a class="hero-card fade-up d4" href="#/carro/${m.id}"><img src="${thumb(m.fotos[0])}" alt=""><div><small>Destaque da semana</small><strong>${esc(nome(m))}</strong><span>${brl(m.preco)}</span></div></a>` : '';
   function home() {
-    const hero = publicas().find(m => m.destaque && m.fotos.length && m.status === 'disponivel') || publicas().find(m => m.fotos.length) || null;
+    const hero = destaqueHero();
     const marcasMq = [...new Set(publicas().map(m => m.marca))];
     const rec = recentes.map(byId).filter(m => m && m.status !== 'preparando' && m.status !== 'vendido').slice(0, 8);
     const d = new Date().getDay();
@@ -259,7 +261,7 @@
           <div class="stat"><b><span data-count="${L.cartao.maxParcelas}">${L.cartao.maxParcelas}</span><em>x</em></b><span>No cartão</span></div>
           <div class="stat"><b><span data-count="${(L.seguidores / 1000).toFixed(1)}" data-dec="1">${mil(L.seguidores)}</span><em> mil</em></b><span>Seguidores</span></div>
         </div>
-        ${hero ? `<a class="hero-card fade-up d4" href="#/carro/${hero.id}"><img src="${thumb(hero.fotos[0])}" alt=""><div><small>Destaque da semana</small><strong>${esc(nome(hero))}</strong><span>${brl(hero.preco)}</span></div></a>` : ''}
+        ${heroCard(hero)}
       </div>
       <span class="scroll-hint" aria-hidden="true"></span>
     </section>
@@ -571,8 +573,8 @@
     bbio.observe(acts);
   }
   /* fotos aparecem suavemente quando terminam de carregar */
-  function markImgs(root) { $$('.card .ph img, .gal-main img, .mini .ph img', root).forEach(i => { if (i.complete && i.naturalWidth) { i.classList.add('ok'); encaixa(i); } }); }
-  document.addEventListener('load', e => { if (e.target.tagName === 'IMG') { e.target.classList.add('ok'); encaixa(e.target); } }, true);
+  function markImgs(root) { $$('.card .ph img, .gal-main img, .mini .ph img', root).forEach(i => { if (i.complete && i.naturalWidth && !window.BANCO.pendente(i)) { i.classList.add('ok'); encaixa(i); } }); }
+  document.addEventListener('load', e => { if (e.target.tagName === 'IMG' && !window.BANCO.pendente(e.target)) { e.target.classList.add('ok'); encaixa(e.target); } }, true);
   document.addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.classList.add('ok', 'err'); }, true);
   function after() {
     if (app.dataset.view !== 'moto') { document.body.classList.remove('has-bb'); if (bbio) { bbio.disconnect(); bbio = null; } }
@@ -597,6 +599,7 @@
     const i = $('img', el); if (!i) return;
     i.loading = 'eager';
     if (!i.complete) await Promise.race([i.decode().catch(() => {}), new Promise(r => setTimeout(r, 200))]);
+    if (window.BANCO.pendente(i)) return;
     if (i.naturalWidth) { i.classList.add('ok'); encaixa(i); }
   }
   function navegar(ev) {
@@ -798,12 +801,29 @@
   $('.ld-emblem').innerHTML = EMBLEM;
   let booted = false;
   const boot = lista => { M = lista; booted = true; route(); };
-  (window.GIH ? window.GIH.estoque() : Promise.resolve(M)).then(boot, () => boot(M));
-  /* se a loja mudar o estoque no painel (outra aba), o site atualiza sozinho */
-  addEventListener('storage', e => {
-    if (e.key !== 'ga_rev' || !window.GIH) return;
-    window.GIH.estoque().then(lista => { const y = scrollY; M = lista; app.dataset.view = ''; route(); $$('.rv,.stg,.split', app).forEach(el => el.classList.add('in')); scrollTo({ top: y, behavior: 'instant' }); });
-  });
+  window.GIH.site().then(boot, () => boot(M));
+  /* a loja mudou o estoque: atualiza só o que mudou, sem apagar o que a
+     pessoa digitou nem tirar ela do lugar */
+  function chegou(lista) {
+    const y = scrollY, antes = JSON.stringify(M); if (JSON.stringify(lista) === antes) return;
+    if (!booted) { boot(lista); return; }
+    if (app.dataset.view === 'moto') {
+      const id = decodeURIComponent(location.hash.split('/')[2] || ''), a = JSON.stringify(byId(id)); M = lista;
+      if (JSON.stringify(byId(id)) === a) { favRender(); return; }
+      semEntrada = true; route(); semEntrada = false;
+      $$('.rv,.stg,.split', app).forEach(el => el.classList.add('in')); scrollTo({ top: y, behavior: 'instant' });
+      return;
+    }
+    M = lista; refreshEstoque(); favRender();
+    const ab = $('#achar-box'); if (ab) ab.innerHTML = acharHTML();
+    const n = $('.hero-stats [data-count]'); if (n) { n.dataset.count = publicas().length; n.textContent = publicas().length; }
+    const hc = $('.hero-card'), novo = heroCard(destaqueHero()); if (hc) { if (novo) hc.outerHTML = novo.replace('fade-up d4', ''); else hc.remove(); }
+    const sm = $('#simmoto'); if (sm && document.activeElement !== sm) { const v = sm.value; const tmp = document.createElement('div'); tmp.innerHTML = simHTML(); const s2 = $('#simmoto', tmp); if (s2) { sm.innerHTML = s2.innerHTML; sm.value = v; if (sm.selectedIndex < 0) sm.selectedIndex = 0; } }
+  }
+  const recarrega = () => window.GIH.site(true).then(chegou);
+  /* outra aba deste aparelho avisa na hora; de outro aparelho, em segundos */
+  addEventListener('storage', e => { if (e.key === 'ga_rev') recarrega().catch(() => {}); });
+  window.BANCO.config().then(c => { if (c) window.BANCO.acompanhar(recarrega); });
   const hideLoader = () => setTimeout(() => { $('#loader').classList.add('out'); document.body.classList.add('ready'); setTimeout(() => $$('.hero [data-count]').forEach(countUp), 600); if ($('#sim')) simUpdate(); if ($('.achar-seg')) pilula($('.achar-seg')); }, RM ? 0 : 450);
   if (document.readyState === 'complete') hideLoader(); else addEventListener('load', hideLoader);
 })();
