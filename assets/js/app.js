@@ -468,8 +468,9 @@
   }
   function countUp(el) {
     if (el.dataset.done) return; el.dataset.done = 1;
-    const to = parseFloat(el.dataset.count), dec = +(el.dataset.dec || 0), t0 = performance.now(), dur = RM ? 1 : 1600;
-    const step = t => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 4); el.textContent = (to * e).toLocaleString('pt-BR', { minimumFractionDigits: dec, maximumFractionDigits: dec }); if (k < 1) requestAnimationFrame(step); };
+    /* lê o número a cada quadro: o estoque pode mudar no meio da contagem */
+    const dec = +(el.dataset.dec || 0), t0 = performance.now(), dur = RM ? 1 : 1600;
+    const step = t => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 4); el.textContent = (parseFloat(el.dataset.count) * e).toLocaleString('pt-BR', { minimumFractionDigits: dec, maximumFractionDigits: dec }); if (k < 1) requestAnimationFrame(step); };
     requestAnimationFrame(step);
   }
   function splitWords(root) {
