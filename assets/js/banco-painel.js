@@ -58,7 +58,7 @@ window.NUVEM = (function () {
   async function limpa(c) { await apagaFotos(ids(c)); await fb.deleteDoc(ref('carros', c.id)); }
 
   /* ---------------- o que é público ---------------- */
-  const PUBLICO = ['id', 'marca', 'modelo', 'versao', 'ano', 'km', 'preco', 'motor', 'cambio', 'combustivel', 'estilo', 'cor', 'portas', 'fotos', 'destaque', 'status', 'opcionais', 'descricao', 'frames360', 'criadoEm', 'ord'];
+  const PUBLICO = ['id', 'marca', 'modelo', 'versao', 'ano', 'km', 'preco', 'motor', 'cambio', 'combustivel', 'estilo', 'cor', 'portas', 'fotos', 'destaque', 'status', 'opcionais', 'descricao', 'frames360', 'criadoEm', 'ord', 'aConfirmar'];
   const noSite = c => !!viva(c) && (c.status === 'disponivel' || c.status === 'reservado');
   const pub = c => { const o = {}; PUBLICO.forEach(k => { if (c[k] !== undefined) o[k] = c[k]; }); return o; };
   const ids = c => ((c && c.fotos) || []).filter(f => f && f.id).map(f => f.id);

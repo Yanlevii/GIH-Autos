@@ -28,7 +28,7 @@
         { r: 'rapido1', alvo: '[data-g=fotos]', t: '1. Fotos', x: 'Tire a foto na hora ou escolha da galeria. A primeira vira a capa.', ate: 'fotos', prox: 'Pular fotos' },
         { r: 'rapido1', alvo: '[data-g=segue]', t: 'Siga em frente', x: 'Toque aqui para ir aos dados do carro.', ate: 'rota:rapido' },
         { r: 'rapido2', alvo: '[data-g=dados]', t: '2. Dados e preço', x: 'Preencha marca, modelo, ano, km e preço. Depois toque em “Continuar”.', ate: 'rota:rapido' },
-        { r: 'rapido3', alvo: '[data-g=salvar]', t: '3. Publicar', x: 'Confira o anúncio e toque aqui. O carro entra no site na hora.', ate: 'salvou' },
+        { r: 'rapido3', alvo: '[data-g=salvar]', t: '3. Publicar', x: 'Confira o anúncio e toque aqui. Com o banco ligado, o carro entra no site na hora.', ate: 'salvou' },
       ] : [
         { r: 'estoque', alvo: '[data-g=novo]', t: 'Comece por aqui', x: 'Clique em “Cadastrar carro”. A tecla N faz a mesma coisa.', ate: 'rota:form' },
         { r: 'form', alvo: '[data-g=fotos]', t: '1. Fotos', x: 'Arraste as fotos do computador para cá, ou clique para escolher. A primeira vira a capa.', ate: 'fotos', prox: 'Pular fotos' },
@@ -47,7 +47,7 @@
       ],
     },
     preco: {
-      t: 'Mudar o preço', d: 'Direto na lista, sem abrir o carro', ic: 'tag', fim: 'Preço atualizado no site!',
+      t: 'Mudar o preço', d: 'Direto na lista, sem abrir o carro', ic: 'tag', fim: 'Preço atualizado!',
       passos: () => [
         { r: 'estoque', alvo: '[data-g=preco]', t: 'Ache o carro', x: P.celular() ? 'Toque no preço do carro que quer mudar.' : 'Clique no preço do carro que quer mudar.', ate: 'preco-abriu' },
         { r: 'estoque', alvo: '.ed-in', t: 'Digite o novo preço', x: P.celular() ? 'Só os números. Depois toque em “ok” no teclado ou fora do campo.' : 'Só os números. Aperte Enter para salvar ou Esc para desistir.', ate: 'preco', volta: 'preco-fechou' },

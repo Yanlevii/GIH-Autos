@@ -12,7 +12,7 @@
 (function () {
   'use strict';
   const L = window.LOJA, EST = window.ESTILOS;
-  const { esc, brl, num, sem, thumb, nome, cardHTML, encaixa, ehNovo, parcelaFin, I, festa } = window.UI;
+  const { esc, brl, num, sem, thumb, nome, cardHTML, encaixa, ehNovo, parcelaFin, exemplo, aConfirmar, I, festa } = window.UI;
   const { isoLocal } = window.GIH;
   const A = window.AJUDA, N = window.NUVEM, B = window.BANCO;
   const $ = (s, r = document) => r.querySelector(s);
@@ -209,6 +209,8 @@
         <button class="btn pri block" data-a="denovo">Tentar de novo</button><button class="link" data-a="sair">${I.out}Sair</button>`);
   const telaSemRede = e => cartaoEntrar(`<h1>Sem <span class="gold">conexão</span></h1><p class="mute">${esc(erroTxt(e) || 'Não deu para abrir o estoque. Tente de novo.')}</p>
         <button class="btn pri block" data-a="denovo">Tentar de novo</button><button class="link" data-a="sair">${I.out}Sair</button>`);
+  /* sem banco, nada chega ao cliente: isso fica escrito em toda tela */
+  const AVISO_DEMO = '<b>Demonstração: não publica.</b> O que você muda aqui fica salvo só neste aparelho. Os clientes continuam vendo o site como estava.';
   const telaEntrar = () => `<main class="pn-login">
       <div class="pn-login-card">
         <span class="em">${EMBLEM}</span>
@@ -216,7 +218,7 @@
         <h1>Painel da<br><span class="gold">GIH Autos</span></h1>
         <p class="mute">Cadastre carros, troque fotos e preços, marque vendidos e acompanhe a preparação, no computador ou no celular.</p>
         <button class="btn pri block" data-a="entrar">Entrar na demonstração</button>
-        <p class="fine">Nesta demonstração, o que você muda fica salvo só neste aparelho.</p>
+        <p class="pn-demo solto">${AVISO_DEMO}</p>
         <a class="link" href="./">${I.left} Voltar para o site</a>
       </div>
     </main>`;
@@ -232,11 +234,12 @@
           <button data-a="ajuda" data-g="ajuda" data-dica="O que você quer fazer?">${I.help}<span>Ajuda</span></button>
           <a href="./" target="_blank" rel="noopener" data-dica="Ver o site da loja">${I.ext}<span>Ver o site</span></a>
           <button data-a="sair" data-dica="Sair do painel">${I.out}<span>Sair</span></button>
-          <p>${N.ligado ? `Conectado ao banco da loja.<br>${esc(N.usuario.email)}` : 'Demonstração: o que você muda fica salvo só neste computador.'}</p>
+          <p>${N.ligado ? `Conectado ao banco da loja.<br>${esc(N.usuario.email)}` : 'Demonstração: não publica no site.'}</p>
         </div>
       </aside>
       <header class="pn-top"><a class="pn-brand" href="#/inicio"><span class="em">${EMBLEM}</span><b>GIH<small>Painel da loja</small></b></a>
         <div class="pn-top-r"><a class="ico-btn" href="./" target="_blank" rel="noopener" aria-label="Ver o site da loja">${I.ext}</a><button class="ico-btn" data-a="sair" aria-label="Sair">${I.out}</button></div></header>
+      ${N.ligado ? '' : `<p class="pn-demo" role="note">${AVISO_DEMO}</p>`}
       <main id="tela" class="pn-main" tabindex="-1"></main>
       <nav class="pn-tab" aria-label="Painel">
         <a href="#/inicio" data-nav="estoque">${I.lista}<span>Estoque</span></a>
@@ -297,7 +300,7 @@
     pintaNav();
   }
   const fotoMini = m => `<span class="ph">${m.fotos.length ? `<img src="${thumb(m.fotos[0])}" alt="" loading="lazy">` : I.cam}</span>`;
-  const seloNovo = m => ehNovo(m) ? '<em class="novo">Novo</em>' : '';
+  const seloNovo = m => (ehNovo(m) ? '<em class="novo">Novo</em>' : '') + (aConfirmar(m).length ? `<em class="novo ex">${exemplo(m) ? 'Exemplo' : 'A confirmar'}</em>` : '');
   const precoHTML = m => `<button class="ed" data-a="preco" data-g="preco" data-id="${esc(m.id)}" data-dica="Mudar o preço" aria-label="Mudar o preço do ${esc(nome(m))}, hoje ${brl(m.preco)}">${brl(m.preco)}${I.edit}</button>`;
   const situHTML = m => `<span class="st ${m.status}"><select data-c="st" data-g="situacao" data-id="${esc(m.id)}" aria-label="Situação do ${esc(nome(m))}">${Object.entries(ST).map(([k, v]) => `<option value="${k}" ${m.status === k ? 'selected' : ''}>${v.nome}</option>`).join('')}</select></span>`;
   const starHTML = m => `<button class="ico-btn star ${m.destaque ? 'on' : ''}" data-a="dest" data-id="${esc(m.id)}" aria-pressed="${!!m.destaque}" data-dica="${m.destaque ? 'Tirar dos destaques' : 'Pôr nos destaques'}" aria-label="${m.destaque ? 'Tirar dos destaques' : 'Pôr nos destaques'}">${I.star}</button>`;
@@ -350,14 +353,17 @@
   }
   function repinta() { if (rotaKey === 'estoque') pintaLista(); else if (rotaKey === 'preparacao') { $('#tela').innerHTML = telaPreparacao(); pintaNav(); } else pintaNav(); }
 
+  /* só comemora "no site" quando está mesmo no site */
+  const festejo = nm => N.ligado ? festa(`${nm} no site!`, 'Os clientes já podem ver o anúncio') : festa(`${nm} pronto!`, 'Demonstração: só aparece neste aparelho');
+
   /* situação: usada na lista e na preparação */
   async function mudaSituacao(id, v) {
     const m = byId(id); if (!m || m.status === v) return;
     const antes = { status: m.status, destaque: !!m.destaque, vendidoEm: m.vendidoEm || null };
     try { await mudar(l => { const c = l.find(x => x.id === id); if (!c) return; aplicaSituacao(c, v); }); } catch (e) { repinta(); return falhou(e); }
     destacar = id; repinta();
-    if (v === 'disponivel' && antes.status === 'preparando') festa(`${m.modelo} no site!`, 'Os clientes já podem ver o anúncio');
-    const foi = { disponivel: `${m.modelo} está no site`, reservado: `${m.modelo} reservado: aparece com selo`, vendido: `${m.modelo} vendido! Saiu do site`, preparando: `${m.modelo} em preparação: saiu do site` }[v];
+    if (v === 'disponivel' && antes.status === 'preparando') festejo(m.modelo);
+    const foi = { disponivel: N.ligado ? `${m.modelo} está no site` : `${m.modelo} disponível, só neste aparelho`, reservado: `${m.modelo} reservado: aparece com selo`, vendido: `${m.modelo} vendido! Saiu do site`, preparando: `${m.modelo} em preparação: saiu do site` }[v];
     toast(foi, { acao: 'Desfazer', fn: () => desfaz(id, antes) });
     if (v === 'vendido') A.aviso('vendido');
     if (v === 'preparando') A.aviso('pos-prep');
@@ -443,6 +449,9 @@
   const caixaDesc = () => `<section class="pn-box"><div class="pn-box-h"><h2>Sobre este carro</h2><span class="mute">opcional</span></div><div class="fld"><label for="e_desc">Texto do anúncio</label><textarea id="e_desc" data-f="descricao" rows="4" placeholder="Estado, revisões, pneus, diferenciais…">${esc(E.descricao)}</textarea></div></section>`;
   const chaveDest = () => `<label class="pn-sw"><input type="checkbox" data-f="destaque" ${E.destaque ? 'checked' : ''}><span></span>Destaque da semana <small class="mute">aparece primeiro no site</small></label>`;
 
+  /* carro com dado de exemplo: a loja confere e tira o selo aqui */
+  const chaveConf = () => (E0 && aConfirmar(E0).length) ? `<label class="pn-sw conf"><input type="checkbox" data-f="conferido" ${aConfirmar(E).length ? '' : 'checked'}><span></span>Conferi com a loja: os dados são reais <small class="mute">tira o selo “${exemplo(E0) ? 'Exemplo' : 'Dados a confirmar'}” do site</small></label>` : '';
+
   /* ---- tela completa (computador, e "mais detalhes" no celular) ---- */
   function telaForm() {
     const novo = !E.id, p = prepFeito(E);
@@ -457,7 +466,7 @@
           ${escolha('cambio', 'Câmbio', CAMBIOS.map(x => [x, x]))}${escolha('combustivel', 'Combustível', COMBS.map(x => [x, x]))}${escolha('estilo', 'Categoria', Object.entries(EST).map(([k, v]) => [k, v.nome]))}${campo('placa', 'Final da placa', 'inputmode="numeric" maxlength="1" placeholder="Ex.: 7"')}${campo('entrada', 'Chegou na loja em', `type="date" max="${isoLocal(new Date())}"`)}</div>${listas()}</section>
         <section class="pn-box" data-g="valor"><div class="pn-box-h"><h2>Preço${novo ? '' : ' e situação'}</h2></div>${precoCampo()}
           ${novo ? '' : `<div class="pn-st" role="group" aria-label="Situação">${Object.entries(ST).map(([k, v]) => `<button type="button" class="${E.status === k ? 'on' : ''} ${k}" data-a="est" data-v="${k}" aria-pressed="${E.status === k}"><b>${v.nome}</b><small>${v.dica}</small></button>`).join('')}</div>`}
-          ${chaveDest()}</section>
+          ${chaveDest()}${chaveConf()}</section>
         ${caixaOpc()}${caixaDesc()}
         <section class="pn-box"><div class="pn-box-h"><h2>Preparação</h2><span class="mute" id="eprepn">${p} de ${PREP.length}</span></div>
           <div class="pn-prep">${PREP.map(([k, t]) => `<button type="button" class="${E.prep[k] ? 'on' : ''}" data-a="prep" data-v="${k}" aria-pressed="${!!E.prep[k]}"><span class="ck">${I.check}</span>${t}</button>`).join('')}</div></section>
@@ -587,7 +596,7 @@
     const v = await modal({
       titulo: 'Publicar agora?', cls: 'pub',
       corpo: `<div class="pubc">${fotoMini(E)}<span class="nm"><b>${esc(nome(E))}</b><small>${E.ano} · ${brl(E.preco)}</small></span></div>${E.fotos.length ? '' : '<p class="av">Sem foto, o anúncio aparece com “Foto em breve”.</p>'}`,
-      texto: 'O carro já está preenchido. Publicado, ele aparece no site na hora.',
+      texto: N.ligado ? 'O carro já está preenchido. Publicado, ele aparece no site na hora.' : 'O carro já está preenchido. Nesta demonstração, ele aparece no site só neste aparelho.',
       botoes: [{ t: 'Deixar em preparação', v: 'preparando', cls: 'ghost' }, { t: 'Publicar no site', v: 'disponivel', cls: 'pri', ic: I.check }],
     });
     if (v) gravar(v);
@@ -614,15 +623,15 @@
     A.aviso('salvou');
     location.hash = '#/inicio';
     /* com a ajuda aberta, quem comemora é o cartão final dela */
-    if (publicou && !guiado) festa(`${c.modelo} no site!`, 'Os clientes já podem ver o anúncio');
+    if (publicou && !guiado) festejo(c.modelo);
     const site = `./#/carro/${encodeURIComponent(c.id)}`;
     if (!novo) toast('Mudanças salvas', noSite(c) ? { href: site } : {});
     else if (status === 'preparando') toast(`${c.modelo} salvo em preparação, escondido do site`, { longo: true });
-    else toast(`${c.modelo} já está no site`, { href: site });
+    else toast(N.ligado ? `${c.modelo} já está no site` : `${c.modelo} salvo só neste aparelho`, { href: site });
   }
   function duplicar(id) {
     const m = byId(id); if (!m) return;
-    const c = JSON.parse(JSON.stringify(m)); ['criadoEm', 'vendidoEm'].forEach(k => delete c[k]);
+    const c = JSON.parse(JSON.stringify(m)); ['criadoEm', 'vendidoEm', 'aConfirmar'].forEach(k => delete c[k]);
     const vai = () => { comeca(novoCarro(Object.assign(c, { id: '', fotos: [], frames360: [], cor: '', km: '', placa: '', destaque: false, status: 'disponivel', prep: {}, entrada: isoLocal(new Date()) }))); dirty = true; E._dup = true; location.hash = '#/carro/novo'; toast('Dados copiados. Faltam fotos, cor, km e placa.', { longo: true }); };
     if (dirty && E) return perguntaSair().then(ok => { if (ok) vai(); });
     vai();
@@ -741,7 +750,7 @@
   }
   async function levar() {
     const l = await window.GIH.estoque();
-    const v = await modal({ titulo: 'Levar os carros para o banco?', texto: `São ${l.length} carros ${temLocal ? 'salvos neste aparelho' : 'de exemplo'}. Eles passam a aparecer no site para todo mundo. Carro que já está no banco não muda, e nada é apagado deste aparelho.`, botoes: [{ t: 'Cancelar', v: '', cls: 'ghost' }, { t: 'Levar os carros', v: 'sim', cls: 'pri' }] });
+    const v = await modal({ titulo: 'Levar os carros para o banco?', texto: `São ${l.length} carros ${temLocal ? 'salvos neste aparelho' : 'de exemplo'}. Eles passam a aparecer no site para todo mundo${l.some(exemplo) ? ', com o selo “Exemplo” até você conferir os dados' : ''}. Carro que já está no banco não muda, e nada é apagado deste aparelho.`, botoes: [{ t: 'Cancelar', v: '', cls: 'ghost' }, { t: 'Levar os carros', v: 'sim', cls: 'pri' }] });
     if (v !== 'sim' || salvando) return;
     salvando++; $$('[data-a=levar]').forEach(b => { b.disabled = true; });
     try {
@@ -782,7 +791,8 @@
     if (el.classList.contains('ed-in')) { milhar(el); return; }
     const k = el.dataset.f; if (!k || !E) return;
     dirty = true;
-    if (k === 'destaque') E.destaque = el.checked;
+    if (k === 'conferido') { if (el.checked) delete E.aConfirmar; else E.aConfirmar = E0.aConfirmar.slice(); }
+    else if (k === 'destaque') E.destaque = el.checked;
     else if (k === 'km' || k === 'preco') E[k] = milhar(el);
     else if (k === 'ano' || k === 'placa') { el.value = el.value.replace(/\D/g, ''); E[k] = k === 'ano' ? (+el.value || '') : el.value; }
     else E[k] = el.value.trim();

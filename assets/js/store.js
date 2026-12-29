@@ -73,9 +73,12 @@
     return o;
   }
 
-  /* versão dos dados salvos: 2 = capa do Duster trocada pela foto de lado (só uma vez) */
-  const VERSAO = 2;
-  function migrar(lista) {
+  /* versão dos dados salvos: 2 = capa do Duster trocada pela foto de lado (só uma vez)
+     3 = os carros de exemplo salvos antes ganham o selo de "a confirmar" */
+  const VERSAO = 3;
+  function migrar(lista, de) {
+    lista.forEach(m => { const ex = window.ESTOQUE.find(x => x.id === m.id); if (ex && ex.aConfirmar && !m.aConfirmar) m.aConfirmar = ex.aConfirmar.slice(); });
+    if (de >= 2) return lista;
     const d = lista.find(m => m.id === 'renault-duster');
     if (d && Array.isArray(d.fotos) && d.fotos.join() === 'renault-duster.jpg,renault-duster-b.jpg') d.fotos = d.fotos.slice().reverse();
     return lista;
@@ -94,7 +97,8 @@
     async estoque() {
       const salvo = await get('estoque');
       if (!Array.isArray(salvo)) return padrao();
-      return ((await get('versao')) >= VERSAO ? salvo : migrar(salvo)).map(norm);
+      const v = (await get('versao')) || 1;
+      return (v >= VERSAO ? salvo : migrar(salvo, v)).map(norm);
     },
     async salvar(lista) { await set('estoque', lista); await set('versao', VERSAO); try { localStorage.setItem('ga_rev', String(Date.now())); } catch (e) {} },
     async restaurar() { await del('estoque'); try { localStorage.removeItem(MK); localStorage.setItem('ga_rev', String(Date.now())); } catch (e) {} },

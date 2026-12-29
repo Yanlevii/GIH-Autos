@@ -1,0 +1,5 @@
+# Vale quando o site tiver domínio próprio: o Google só lê este arquivo na raiz do domínio.
+User-agent: *
+Allow: /
+
+Sitemap: https://yanlevii.github.io/GIH-Autos/sitemap.xml
