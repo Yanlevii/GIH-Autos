@@ -300,7 +300,7 @@
     pintaNav();
   }
   const fotoMini = m => `<span class="ph">${m.fotos.length ? `<img src="${thumb(m.fotos[0])}" alt="" loading="lazy">` : I.cam}</span>`;
-  const seloNovo = m => (ehNovo(m) ? '<em class="novo">Novo</em>' : '') + (aConfirmar(m).length ? `<em class="novo ex">${exemplo(m) ? 'Exemplo' : 'A confirmar'}</em>` : '');
+  const seloNovo = m => (ehNovo(m) ? '<em class="novo">Novo</em>' : '') + (aConfirmar(m).length ? ` <em class="novo ex">${exemplo(m) ? 'Exemplo' : 'A confirmar'}</em>` : '');
   const precoHTML = m => `<button class="ed" data-a="preco" data-g="preco" data-id="${esc(m.id)}" data-dica="Mudar o preço" aria-label="Mudar o preço do ${esc(nome(m))}, hoje ${brl(m.preco)}">${brl(m.preco)}${I.edit}</button>`;
   const situHTML = m => `<span class="st ${m.status}"><select data-c="st" data-g="situacao" data-id="${esc(m.id)}" aria-label="Situação do ${esc(nome(m))}">${Object.entries(ST).map(([k, v]) => `<option value="${k}" ${m.status === k ? 'selected' : ''}>${v.nome}</option>`).join('')}</select></span>`;
   const starHTML = m => `<button class="ico-btn star ${m.destaque ? 'on' : ''}" data-a="dest" data-id="${esc(m.id)}" aria-pressed="${!!m.destaque}" data-dica="${m.destaque ? 'Tirar dos destaques' : 'Pôr nos destaques'}" aria-label="${m.destaque ? 'Tirar dos destaques' : 'Pôr nos destaques'}">${I.star}</button>`;
@@ -450,7 +450,7 @@
   const chaveDest = () => `<label class="pn-sw"><input type="checkbox" data-f="destaque" ${E.destaque ? 'checked' : ''}><span></span>Destaque da semana <small class="mute">aparece primeiro no site</small></label>`;
 
   /* carro com dado de exemplo: a loja confere e tira o selo aqui */
-  const chaveConf = () => (E0 && aConfirmar(E0).length) ? `<label class="pn-sw conf"><input type="checkbox" data-f="conferido" ${aConfirmar(E).length ? '' : 'checked'}><span></span>Conferi com a loja: os dados são reais <small class="mute">tira o selo “${exemplo(E0) ? 'Exemplo' : 'Dados a confirmar'}” do site</small></label>` : '';
+  const chaveConf = () => (E0 && aConfirmar(E0).length) ? `<label class="pn-sw conf"><input type="checkbox" data-f="conferido" ${aConfirmar(E).length ? '' : 'checked'}><span></span><b>Conferi com a loja: os dados são reais<small class="mute">tira o selo “${exemplo(E0) ? 'Exemplo' : 'Dados a confirmar'}” do site</small></b></label>` : '';
 
   /* ---- tela completa (computador, e "mais detalhes" no celular) ---- */
   function telaForm() {
