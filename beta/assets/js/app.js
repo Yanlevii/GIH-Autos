@@ -1,6 +1,8 @@
 /* =========================================================
    GIH AUTOS — aplicação
    Rotas por hash:  #/  (início)   #/carro/<id>   #/sec/<secao>
+   A página carro/<id>/ (ferramentas/gerar-paginas.mjs) é este mesmo
+   site abrindo direto no carro, com título e foto próprios.
    ========================================================= */
 (function () {
   'use strict';
@@ -12,7 +14,7 @@
   const FINE = matchMedia('(hover: hover) and (pointer: fine)').matches;
 
   /* ---------------- utilidades (o resto mora em comum.js) ---------------- */
-  const { esc, brl, brl2, num, sem, pmt, parcelaFin, parcelaCartao, nome, nomeCompleto, estiloNome, ehNovo, img, thumb, encaixa, I, SIL, CHECK, fotoHTML } = window.UI;
+  const { esc, brl, brl2, num, sem, pmt, entrada, parcelaFin, parcelaCartao, aConfirmar, exemplo, nome, nomeCompleto, estiloNome, ehNovo, img, thumb, encaixa, I, SIL, CHECK, fotoHTML } = window.UI;
   const mil = n => (n / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const wa = msg => `https://wa.me/${L.whatsapp}?text=${encodeURIComponent(msg)}`;
   const store = {
@@ -21,6 +23,13 @@
   };
   const publicas = () => M.filter(m => m.status !== 'vendido' && m.status !== 'preparando');
   const byId = id => M.find(m => m.id === id);
+  /* carro da página estática (carro/<id>/), quando o endereço não diz outra coisa */
+  const RAIZ = document.documentElement, FIXO = RAIZ.dataset.carro || '';
+  const rota = () => location.hash.replace(/^#\/?/, '') || (FIXO && /\/carro\//.test(location.pathname) ? 'carro/' + encodeURIComponent(FIXO) : '');
+  const idAtual = () => { const [p, a] = rota().split('/'); return p === 'carro' && a ? decodeURIComponent(a) : ''; };
+  /* endereço para compartilhar: a página própria do carro, se ela existir */
+  const linkDe = id => (RAIZ.dataset.paginas || '').split(' ').includes(id) ? new URL(`carro/${encodeURIComponent(id)}/`, document.baseURI).href : new URL('#/carro/' + encodeURIComponent(id), document.baseURI).href;
+  const montagem = () => publicas().some(m => aConfirmar(m).length);
 
   let favs = store.get('favs', []);
   let recentes = store.get('recentes', []);
@@ -46,7 +55,7 @@
     if (F.ano) r = r.filter(m => m.ano >= +F.ano);
     if (F.perfil) { const p = PF.find(x => x.id === F.perfil); r = r.filter(p.filtro); }
     const o = {
-      destaque: (a, b) => (ehNovo(b) - ehNovo(a)) || (!!b.destaque - !!a.destaque) || (a.status === 'reservado') - (b.status === 'reservado') || b.ano - a.ano,
+      destaque: (a, b) => (!!b.fotos.length - !!a.fotos.length) || (ehNovo(b) - ehNovo(a)) || (!!b.destaque - !!a.destaque) || (a.status === 'reservado') - (b.status === 'reservado') || b.ano - a.ano,
       menor: (a, b) => a.preco - b.preco, maior: (a, b) => b.preco - a.preco,
       km: (a, b) => a.km - b.km, novo: (a, b) => b.ano - a.ano,
     };
@@ -66,7 +75,7 @@
     const chips = Object.entries(EST).filter(([k]) => publicas().some(m => m.estilo === k))
       .map(([k, v]) => `<button class="chip ${F.estilo === k ? 'on' : ''}" data-a="estilo" data-v="${k}">${v.nome}<span class="n">${publicas().filter(m => m.estilo === k).length}</span></button>`).join('');
     const vis = r.slice(0, F.limite);
-    return `<div class="filters"><button class="chip ${!F.estilo ? 'on' : ''}" data-a="estilo" data-v="">Todos</button>${chips}</div>
+    return `${montagem() ? `<p class="aviso-ex"><b>Vitrine de demonstração.</b> Carros com o selo “Exemplo” servem só para mostrar o site: preço, ano e km ainda não foram confirmados pela loja.</p>` : ''}<div class="filters"><button class="chip ${!F.estilo ? 'on' : ''}" data-a="estilo" data-v="">Todos</button>${chips}</div>
       <div class="toolbar">
         <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><span class="count"><b>${r.length}</b> ${r.length === 1 ? 'carro encontrado' : 'carros encontrados'}</span>
         <div class="active-f">${ativos.map(([k, t]) => `<button data-a="rmf" data-k="${k}" aria-label="Remover filtro ${esc(t)}">${esc(t)} ✕</button>`).join('')}${ativos.length > 1 ? '<button data-a="limpar">Limpar tudo</button>' : ''}</div></div>
@@ -129,11 +138,11 @@
         <div class="cols">
           <div><a class="brand" href="#/"><span class="em">${EMBLEM}</span><b>GIH<small>Autos</small></b></a><p class="mute" style="margin-top:16px;max-width:320px">Loja de carros em ${esc(L.cidade)}. Venda, compra e troca, com financiamento em até ${L.financiamento.maxParcelas}x.</p></div>
           <div><h4>Estoque</h4><ul>${Object.entries(EST).filter(([k]) => publicas().some(m => m.estilo === k)).map(([k, v]) => `<li><button data-a="goestilo" data-v="${k}">${v.nome}</button></li>`).join('')}</ul></div>
-          <div><h4>Loja</h4><ul><li><a href="#/sec/financiar">Financiamento</a></li><li><a href="#/sec/troca">Seu carro na troca</a></li><li><a href="#/sec/loja">Horário e endereço</a></li><li><a href="#/sec/duvidas">Dúvidas</a></li><li><a href="painel.html">Área da loja</a></li></ul></div>
+          <div><h4>Loja</h4><ul><li><a href="#/sec/financiar">Financiamento</a></li><li><a href="#/sec/troca">Seu carro na troca</a></li><li><a href="#/sec/loja">Horário e endereço</a></li><li><a href="#/sec/duvidas">Dúvidas</a></li></ul></div>
           <div><h4>Contato</h4><ul><li><a href="${wa('Olá, GIH Autos!')}" target="_blank" rel="noopener">WhatsApp</a></li><li><a href="${L.instagram}" target="_blank" rel="noopener">${esc(L.instagramUser)}</a></li><li><a href="${L.linktree}" target="_blank" rel="noopener">Linktree</a></li>${(L.telefones || []).map(t => `<li><a href="tel:+55${t.replace(/\D/g, '')}">${esc(t)}</a></li>`).join('')}<li><span class="mute">${esc(L.endereco)}</span></li></ul></div>
         </div>
         <div class="giant" aria-hidden="true">GIH AUTOS</div>
-        <div class="bot"><span>© ${new Date().getFullYear()} ${esc(L.nome)}. Todos os direitos reservados.</span><span>*Parcelas estimadas com taxa de referência. Sujeito a análise de crédito.</span></div>
+        <div class="bot"><span>© ${new Date().getFullYear()} ${esc(L.nome)}. Todos os direitos reservados.${L.cnpj ? ` CNPJ ${esc(L.cnpj)}.` : ''}</span><button class="mute" id="medlink" data-a="medir">Contagem de visitas</button><span>*Parcelas estimadas com taxa de referência. Sujeito a análise de crédito.</span></div>
       </div></footer>
       <a class="wa-float" href="${wa('Olá, GIH Autos! Vim pelo site.')}" target="_blank" rel="noopener" aria-label="Chamar no WhatsApp">${I.wa}</a>
       <div class="drawer" id="drawer" aria-hidden="true"><div class="scrim" data-a="favs"></div><aside class="panel" role="dialog" aria-label="Favoritos"><div class="dh"><h3>Favoritos</h3><button class="ico-btn" data-a="favs" aria-label="Fechar">${I.x}</button></div><div class="db" id="favbody"></div></aside></div>`;
@@ -170,7 +179,7 @@
       <defs><linearGradient id="tg" x1="0" x2="1"><stop offset="0" stop-color="#1d5fb8"/><stop offset="1" stop-color="#3b8ee8"/></linearGradient></defs>
       <circle cx="130" cy="130" r="124" fill="#0d0f13" stroke="rgba(255,255,255,.08)" stroke-width="2"/>
       <path id="tarc" d="${arc(130, 130, 112, -210, 30)}" fill="none" stroke="#1c2028" stroke-width="6" stroke-linecap="round"/>
-      <path id="tfill" d="${arc(130, 130, 112, -210, 30)}" fill="none" stroke="url(#tg)" stroke-width="6" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" style="transition:stroke-dashoffset 1.1s cubic-bezier(.34,1.56,.64,1)"/>
+      <path id="tfill" d="${arc(130, 130, 112, -210, 30)}" fill="none" stroke="url(#tg) #3b8ee8" stroke-width="6" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" style="transition:stroke-dashoffset 1.1s cubic-bezier(.34,1.56,.64,1)"/>
       ${ticks.join('')}
       <text x="130" y="96" text-anchor="middle" fill="#687382" font-family="Barlow Condensed" font-weight="700" font-size="10" letter-spacing="2">x1000 R$</text>
       <g class="needle" id="needle" style="transform:rotate(-210deg)"><path d="M130 126 L222 130 L130 134 Z" fill="#3b8ee8"/></g>
@@ -214,12 +223,20 @@
   }
 
   /* ---------------- horário ---------------- */
-  // 0=domingo … 6=sábado → [abre, fecha] em horas; ajuste junto com LOJA.horario
-  const EXP = L.expediente || { 1: [8, 18], 2: [8, 18], 3: [8, 18], 4: [8, 18], 5: [8, 18], 6: [8, 13] };
+  /* o relógio que vale é o da loja, não o do aparelho de quem visita */
+  const EXP = L.expediente;
+  function agoraLoja() {
+    const p = {}; new Intl.DateTimeFormat('en-US', { timeZone: L.fuso, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }).formatToParts(new Date()).forEach(x => { p[x.type] = +x.value; });
+    return { dia: new Date(p.year, p.month - 1, p.day, 12), h: p.hour + p.minute / 60 };
+  }
   /* feriados fixos (nacionais, Ceará e Fortaleza): sem agendamento nesses dias */
   const FERIADOS = L.feriados || ['01-01', '03-19', '03-25', '04-21', '05-01', '08-15', '09-07', '10-12', '11-02', '11-15', '11-20', '12-25'];
   const feriado = d => FERIADOS.includes(String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'));
-  function abertoAgora() { const d = new Date(), e = feriado(d) ? null : EXP[d.getDay()]; const h = d.getHours() + d.getMinutes() / 60; return !!e && h >= e[0] && h < e[1]; }
+  const abre = d => feriado(d) ? null : EXP[d.getDay()] || null;
+  function abertoAgora() { const { dia, h } = agoraLoja(), e = abre(dia); return !!e && h >= e[0] && h < e[1]; }
+  /* próximos dias em que a loja abre, a partir de amanhã, e os períodos de cada um */
+  function diasVisita() { const { dia } = agoraLoja(), r = []; for (let i = 1; r.length < 6 && i < 40; i++) { const d = new Date(dia); d.setDate(d.getDate() + i); if (abre(d)) r.push(d); } return r; }
+  const periodos = d => { const e = abre(d) || [8, 18]; return [['manhã', 'Manhã', e[0] < 12], ['tarde', 'Tarde', e[1] > 13]].filter(x => x[2]); };
 
   /* ---------------- ache do seu jeito: tipo, preço ou momento, num bloco só ---------------- */
   const ACHAR = [['tipo', 'Tipo'], ['preco', 'Preço'], ['momento', 'Momento']];
@@ -240,7 +257,7 @@
     const hero = destaqueHero();
     const marcasMq = [...new Set(publicas().map(m => m.marca))];
     const rec = recentes.map(byId).filter(m => m && m.status !== 'preparando' && m.status !== 'vendido').slice(0, 8);
-    const d = new Date().getDay();
+    const d = agoraLoja().dia.getDay();
     const diaIdx = d === 0 ? 2 : d === 6 ? 1 : 0;
     const fotos = publicas().filter(m => m.fotos.length).flatMap(m => m.fotos).slice(0, 6);
     while (fotos.length < 6 && fotos.length) fotos.push(fotos[fotos.length % 3]);
@@ -256,7 +273,7 @@
         <p class="hero-sub fade-up d1">Venda, compra e troca de carros. Financie em até <b>${L.financiamento.maxParcelas}x</b> ou parcele no cartão em até <b>${L.cartao.maxParcelas}x</b>.</p>
         <div class="hero-ctas fade-up d2"><a class="btn pri" href="#/sec/estoque">Ver carros disponíveis ${I.arrow}</a><a class="btn wa" href="${wa('Olá, GIH Autos! Vim pelo site e quero saber mais.')}" target="_blank" rel="noopener">${I.wa}Falar no WhatsApp</a></div>
         <div class="hero-stats fade-up d3">
-          <div class="stat"><b><span data-count="${publicas().length}">${publicas().length}</span></b><span>Carros no pátio</span></div>
+          <div class="stat"><b><span data-count="${publicas().length}">${publicas().length}</span></b><span>${montagem() ? 'Carros na vitrine' : 'Carros no pátio'}</span></div>
           <div class="stat"><b><span data-count="${L.financiamento.maxParcelas}">${L.financiamento.maxParcelas}</span><em>x</em></b><span>No financiamento</span></div>
           <div class="stat"><b><span data-count="${L.cartao.maxParcelas}">${L.cartao.maxParcelas}</span><em>x</em></b><span>No cartão</span></div>
           <div class="stat"><b><span data-count="${(L.seguidores / 1000).toFixed(1)}" data-dec="1">${mil(L.seguidores)}</span><em> mil</em></b><span>Seguidores</span></div>
@@ -276,7 +293,7 @@
       </form></div>
     </section>
 
-    <section class="band wrap" id="estoque" style="padding-top:clamp(44px,6vw,72px)"><div class="shead"><div><span class="kick rv">No pátio agora</span><h2 class="split" style="margin-top:14px">Escolha o <span class="gd">seu carro</span></h2><p class="rv">Filtre por tipo, salve os favoritos no coração e compare antes de vir à loja.</p></div></div>
+    <section class="band wrap" id="estoque" style="padding-top:clamp(44px,6vw,72px)"><div class="shead"><div><span class="kick rv">${montagem() ? 'Vitrine em montagem' : 'No pátio agora'}</span><h2 class="split" style="margin-top:14px">Escolha o <span class="gd">seu carro</span></h2><p class="rv">Filtre por tipo, salve os favoritos no coração e compare antes de vir à loja.</p></div></div>
       <div id="estoque-box">${estoqueHTML()}</div></section>
 
     <section class="hl wrap" aria-label="Atalhos">
@@ -309,7 +326,7 @@
 
     <section class="band wrap" style="padding-top:0"><div class="shead"><div><span class="kick rv">Simples assim</span><h2 class="rv" style="margin-top:14px">Do sonho <span class="gd">à garagem</span></h2></div></div>
       <div class="steps rv" id="steps">
-        ${[['Escolha', 'Navegue pelo estoque, salve os favoritos e compare lado a lado.'], ['Simule', 'Veja a parcela no financiamento ou no cartão e use seu carro como entrada.'], ['Chame', 'Fale com um vendedor no WhatsApp e agende sua visita ou test-drive.'], ['Acelere', 'Documentação resolvida, carro revisado e a chave na sua mão.']]
+        ${[['Escolha', 'Navegue pelo estoque, salve os favoritos e compare lado a lado.'], ['Simule', 'Veja a parcela no financiamento ou no cartão e use seu carro como entrada.'], ['Chame', 'Fale com um vendedor no WhatsApp e agende sua visita ou test-drive.'], ['Acelere', 'Documentação acertada e a chave na sua mão.']]
           .map(([t, p], i) => `<div class="step"><span class="n">0${i + 1}</span><div class="bar"></div><b>${t}</b><p>${p}</p></div>`).join('')}
       </div></section>
 
@@ -320,7 +337,7 @@
       </a>
       <div class="ig-side">
         <div class="big-num rv"><b>${mil(L.seguidores)} mil</b><span>Seguidores acompanhando<br>${esc(L.instagramUser)}</span>${I.ig}</div>
-        <div class="box rv" style="display:flex;flex-direction:column;gap:14px;justify-content:center"><span class="kick">Garantia de procedência</span><h3 style="font:400 34px/1 var(--disp);text-transform:uppercase">Carro revisado,<br>documento em dia</h3><p class="mute">Todo carro passa por vistoria antes da entrega. Pergunte o histórico de qualquer anúncio.</p></div>
+        <div class="box rv" style="display:flex;flex-direction:column;gap:14px;justify-content:center"><span class="kick">Antes de fechar</span><h3 style="font:400 34px/1 var(--disp);text-transform:uppercase">Peça o histórico<br>do carro</h3><p class="mute">Pergunte no WhatsApp sobre revisões, documentos e garantia de qualquer anúncio.</p></div>
       </div>
     </div></section>
 
@@ -331,7 +348,7 @@
 
     <section class="band wrap" id="loja" style="padding-top:0"><div class="visit">
       <div class="box rv"><span class="kick">Venha conhecer</span><h2 style="font-size:clamp(38px,5vw,60px)">Horário <span class="gold">da loja</span></h2>
-        <span class="open-now ${abertoAgora() ? '' : 'closed'}"><i></i>${abertoAgora() ? 'Aberto agora' : 'Fechado agora'}</span>
+        ${L.horarioConfirmado ? `<span class="open-now ${abertoAgora() ? '' : 'closed'}"><i></i>${abertoAgora() ? 'Aberto agora' : 'Fechado agora'}</span>` : '<span class="open-now conf"><i></i>Confirme o horário no WhatsApp antes de vir</span>'}
         <ul class="hours">${L.horario.map(([dd, h], i) => `<li class="${i === diaIdx ? 'today' : ''}"><span>${esc(dd)}</span><b>${esc(h)}</b></li>`).join('')}</ul>
         <div class="hero-ctas" style="margin-top:24px"><a class="btn pri" href="${wa('Olá! Quero agendar uma visita na loja.')}" target="_blank" rel="noopener">${I.cal}Agendar visita</a></div></div>
       <div class="map rv"><iframe title="Mapa da GIH Autos" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=${encodeURIComponent(L.mapsQuery)}&output=embed"></iframe>
@@ -358,7 +375,8 @@
     const spec = [['Marca', m.marca], ['Modelo', m.modelo], ['Versão', m.versao], ['Ano', m.ano], ['Quilometragem', num(m.km) + ' km'], ['Motor', m.motor], ['Câmbio', m.cambio], ['Combustível', m.combustivel], ['Categoria', estiloNome(m)], ['Cor', m.cor], ['Portas', m.portas], ['Final da placa', m.placa]].filter(([, v]) => v);
     const titulo = nomeCompleto(m);
     const extra = [['Motor', m.motor], ['Câmbio', m.cambio], ['Combustível', m.combustivel]].find(([, v]) => v);
-    const dias = []; for (let i = 1; dias.length < 6 && i < 40; i++) { const d = new Date(); d.setDate(d.getDate() + i); if (EXP[d.getDay()] && !feriado(d)) dias.push(d); }
+    const dias = diasVisita(), pen = aConfirmar(m);
+    const avisoEx = !pen.length || vendido ? '' : `<p class="aviso-ex">${exemplo(m) ? '<b>Anúncio de exemplo.</b> Preço, ano, km e ficha ainda não foram confirmados pela loja.' : `<b>Preço divulgado pela loja.</b> ${pen.includes('ano') ? 'Ano, km e ficha' : 'Km e ficha'} ainda vão ser confirmados.`}</p>`;
 
     return header() + `<main class="wrap">
       <nav class="crumbs" aria-label="Você está em"><a href="#/">Início</a><i></i><a href="#/sec/estoque">Estoque</a><i></i>${estiloNome(m) ? `<button data-a="goestilo" data-v="${m.estilo}">${estiloNome(m)}</button><i></i>` : ''}<span style="color:var(--txt)">${esc(nome(m))}</span></nav>
@@ -369,13 +387,15 @@
           ${m.fotos.length > 1 ? `<div class="gal-dots" id="galdots" aria-hidden="true">${m.fotos.map((_, i) => `<i class="${i === 0 ? 'on' : ''}"></i>`).join('')}</div>` : ''}
           ${m.fotos.length > 1 ? `<div class="gal-nav"><button data-a="gal" data-d="-1" aria-label="Foto anterior">${I.left}</button><button data-a="gal" data-d="1" aria-label="Próxima foto">${I.right}</button></div>` : ''}
           ${m.fotos.length > 1 || tem360 ? `<div class="thumbs" id="thumbs">${m.fotos.map((f, i) => `<button data-a="galto" data-i="${i}" class="${i === 0 ? 'on' : ''}" aria-label="Foto ${i + 1}"><img src="${thumb(f)}" alt=""></button>`).join('')}</div>` : ''}
+          ${m.fotos.length < 3 && !vendido ? `<a class="link mais-ft" data-track="wa" target="_blank" rel="noopener" href="${wa(`Olá! Pode me mandar mais fotos e um vídeo do ${titulo}?`)}">${I.wa}${m.fotos.length ? 'Pedir mais fotos e vídeo' : 'Pedir fotos e vídeo'}</a>` : ''}
         </div>
         <aside class="side">
           <div><span class="kick">${m.status === 'reservado' ? 'Reservado' : vendido ? 'Vendido' : 'Disponível'}${estiloNome(m) ? ' · ' + estiloNome(m) : ''}</span>
           <h1>${esc(m.marca)}<br><span class="gold">${esc(m.modelo)}</span></h1>${m.versao ? `<p class="vs">${esc(m.versao)}</p>` : ''}</div>
           <div class="quick ${extra ? '' : 'dois'}"><div><small>Ano</small><b>${m.ano}</b></div><div><small>Km</small><b>${num(m.km)}</b></div>${extra ? `<div><small>${extra[0]}</small><b>${esc(extra[1])}</b></div>` : ''}</div>
+          ${avisoEx}
           <div class="price-box"><small>Preço à vista</small><b>${brl(m.preco)}</b>
-            ${vendido ? '' : `<div class="alt"><span>${L.financiamento.maxParcelas}x de <em>${brl(parcelaFin(m))}</em>*</span><span>ou ${L.cartao.maxParcelas}x de <em>${brl(parcelaCartao(m))}</em> no cartão*</span></div>`}</div>
+            ${vendido ? '' : `<div class="alt"><span>${L.financiamento.maxParcelas}x de <em>${brl(parcelaFin(m))}</em> com ${L.financiamento.entrada}% de entrada (${brl(entrada(m))})*</span><span>ou ${L.cartao.maxParcelas}x de <em>${brl(parcelaCartao(m))}</em> no cartão*</span></div>`}</div>
           <div class="acts">
             ${vendido ? `<a class="btn wa block" target="_blank" rel="noopener" href="${wa(`Olá! Vi que o ${titulo} foi vendido. Vocês conseguem um parecido para mim?`)}">${I.wa}Quero um parecido</a>`
               : `<a class="btn wa block" data-track="wa" target="_blank" rel="noopener" href="${wa(`Olá! Tenho interesse no ${titulo} de ${brl(m.preco)} que vi no site. Ainda está disponível?`)}">${I.wa}Tenho interesse</a>`}
@@ -383,13 +403,13 @@
           </div>
           ${vendido ? '' : `<div class="box" id="agenda" style="padding:20px"><span class="kick">Agende visita ou test-drive</span>
             <div id="agform"><div class="sched" id="sdias">${dias.map((d, i) => `<button data-a="sdia" data-v="${window.GIH.isoLocal(d)}" class="${i === 0 ? 'on' : ''}"><small>${d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '')}</small>${d.getDate()}/${d.getMonth() + 1}</button>`).join('')}</div>
-            <div class="sched" id="sper"><button data-a="sper" data-v="manhã" class="on">Manhã</button><button data-a="sper" data-v="tarde">Tarde</button></div>
+            <div class="sched" id="sper">${perHTML(dias[0])}</div>
             <a class="btn pri block" id="agwa" data-a="agendou" data-track="wa" target="_blank" rel="noopener">${I.cal}Agendar pelo WhatsApp</a></div><div id="agok" role="status"></div></div>`}
         </aside>
       </div>
 
-      <section class="sec"><div class="shead" style="margin-bottom:20px"><div><span class="kick">Gire o carro</span><h2 style="margin-top:14px">Visão <span class="gold">360°</span></h2></div></div>
-        <div class="v360" id="v360">${tem360 ? `<span class="hint">${I.swipe}Arraste para girar</span>` : `<div class="v360-soon"><div class="turn">${I.carro}</div><h3>360° chegando</h3><p class="mute">Em breve você vai poder girar este carro e ver cada detalhe, como se estivesse na loja. Enquanto isso, peça um vídeo no WhatsApp.</p><a class="btn sm wa" style="margin-top:16px" target="_blank" rel="noopener" href="${wa(`Olá! Pode me mandar um vídeo do ${titulo}?`)}">${I.wa}Pedir vídeo</a></div>`}</div></section>
+      ${tem360 ? `<section class="sec"><div class="shead" style="margin-bottom:20px"><div><span class="kick">Gire o carro</span><h2 style="margin-top:14px">Visão <span class="gold">360°</span></h2></div></div>
+        <div class="v360" id="v360"><span class="hint">${I.swipe}Arraste para girar</span></div></section>` : ''}
 
       ${m.opcionais.length ? `<section class="sec"><h2>Opcionais e <span class="gold">acessórios</span></h2><div class="opc stg">${m.opcionais.map(o => `<span>${esc(o)}</span>`).join('')}</div></section>` : ''}
       <section class="sec"><h2>Ficha <span class="gold">técnica</span></h2><dl class="spec">${spec.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v) || '—'}</dd></div>`).join('')}</dl></section>
@@ -407,10 +427,13 @@
       return `<div class="gs" ${i ? 'style="visibility:hidden"' : ''}>${p === g ? '' : `<img class="base" ${src}="${p}" alt="" draggable="false">`}<img class="${p === g ? 'base' : 'alta'}" ${src}="${g}" alt="${alt}" draggable="false"></div>`;
     }).join('');
   }
+  /* só os períodos em que a loja abre naquele dia: no sábado, só de manhã */
+  const perHTML = (d, v) => { const l = periodos(d), on = l.some(x => x[0] === v) ? v : l[0][0]; return l.map(([k, t]) => `<button data-a="sper" data-v="${k}" class="${k === on ? 'on' : ''}">${t}</button>`).join(''); };
   function agendaUpdate(m) {
     const a = $('#agwa'); if (!a) return;
-    const d = $('#sdias .on'), p = $('#sper .on');
-    const dt = new Date(d.dataset.v + 'T12:00:00');
+    const d = $('#sdias .on'), dt = new Date(d.dataset.v + 'T12:00:00');
+    $('#sper').innerHTML = perHTML(dt, $('#sper .on')?.dataset.v);
+    const p = $('#sper .on');
     const quando = `${dt.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' })}, de ${p.dataset.v}`;
     a.dataset.quando = quando;
     a.href = wa(`Olá! Quero agendar uma visita para ver o ${m.marca} ${m.modelo} ${m.ano} no dia ${quando}.`);
@@ -531,8 +554,7 @@
   /* ---------------- roteador ---------------- */
   function route() {
     if (!booted) return;
-    const h = location.hash.replace(/^#\/?/, '');
-    const [p, a] = h.split('/');
+    const [p, a] = rota().split('/');
     if (viewer) { viewer.destroy(); viewer = null; }
     document.body.classList.remove('lock');
     if (p === 'carro' && a) {
@@ -559,6 +581,7 @@
     }
     app.dataset.view = p === 'carro' ? 'moto' : 'home';
     after();
+    if (window.MEDICAO) window.MEDICAO.pagina();
   }
   function enter() {
     if (RM || semEntrada) { app.classList.remove('enter'); return; }
@@ -660,12 +683,12 @@
       case 'gal': galGo(+t.dataset.d, true); break;
       case 'galto': galGo(+t.dataset.i, false); break;
       case 'toagenda': e.preventDefault(); { const ag = $('#agenda'); if (ag) { ag.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' }); ag.classList.remove('flash'); void ag.offsetWidth; ag.classList.add('flash'); } } break;
-      case 'sdia': case 'sper': $$(`[data-a="${a}"]`).forEach(b => b.classList.toggle('on', b === t)); agendaUpdate(byId(location.hash.split('/')[2])); break;
+      case 'sdia': case 'sper': $$(`[data-a="${a}"]`).forEach(b => b.classList.toggle('on', b === t)); { const v = t.dataset.v; agendaUpdate(byId(idAtual())); if (a === 'sper') $(`#sper [data-v="${v}"]`)?.focus({ preventScroll: true }); } break;
       case 'agendou': setTimeout(agendaOk, 80); break;
       case 'reagenda': agVolta = 0; $('#agenda').classList.remove('feito'); $('#agok').innerHTML = ''; break;
       case 'tosim': e.preventDefault(); $('#fsim').scrollIntoView({ behavior: RM ? 'auto' : 'smooth' }); break;
       case 'share': {
-        const url = location.href, title = document.title;
+        const url = idAtual() ? linkDe(idAtual()) : location.href, title = document.title;
         if (navigator.share) navigator.share({ title, url }).catch(() => {});
         else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast('Link copiado!'), () => toast('Copie o link na barra do navegador'));
         break;
@@ -756,7 +779,7 @@
   /* cliques no WhatsApp por carro (aparecem no painel) */
   document.addEventListener('click', e => {
     const t = e.target.closest('[data-track]'); if (!t) return;
-    const id = decodeURIComponent(location.hash.split('/')[2] || '');
+    const id = idAtual();
     if (id && window.GIH) window.GIH.track(id, 'wa');
   });
   function irEstoque() {
@@ -778,6 +801,7 @@
       e.preventDefault();
       const f = e.target;
       const msg = `Olá! Quero avaliar meu carro na troca:\n• Carro: ${f.modelo.value}\n• Ano: ${f.ano.value || '—'}\n• Km: ${f.km.value || '—'}\n• Interesse: ${f.interesse.value || 'ainda não sei'}\n• Obs.: ${f.obs.value || '—'}`;
+      if (window.MEDICAO) window.MEDICAO.evento('chamar_whatsapp', { origem: 'troca' });
       window.open(wa(msg), '_blank', 'noopener');
     }
   });
@@ -809,7 +833,7 @@
     const y = scrollY, antes = JSON.stringify(M); if (JSON.stringify(lista) === antes) return;
     if (!booted) { boot(lista); return; }
     if (app.dataset.view === 'moto') {
-      const id = decodeURIComponent(location.hash.split('/')[2] || ''), a = JSON.stringify(byId(id)); M = lista;
+      const id = idAtual(), a = JSON.stringify(byId(id)); M = lista;
       if (JSON.stringify(byId(id)) === a) { favRender(); return; }
       semEntrada = true; route(); semEntrada = false;
       $$('.rv,.stg,.split', app).forEach(el => el.classList.add('in')); scrollTo({ top: y, behavior: 'instant' });

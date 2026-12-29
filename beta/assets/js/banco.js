@@ -30,18 +30,21 @@ window.BANCO = (function () {
     const c = {}; ['apiKey', 'authDomain', 'projectId', 'appId'].forEach(k => { const v = pega(k); if (v) c[k] = v; });
     return c.apiKey && /^[a-z0-9-]{4,60}$/.test(c.projectId || '') ? c : null;
   }
-  let cfgP = null;
+  let cfgP = null, texto = null;
   /* nos testes, aponta para o Firebase de mentira */
   const config = () => abreCfg().then(c => c && window.GIH_EMULADOR ? Object.assign({}, c, { emulador: window.GIH_EMULADOR }) : c);
   function abreCfg() {
     if (cfgP) return cfgP;
     const guardada = ls.get('ga_cfg');
-    const nova = busca(CFG, { cache: 'no-cache' }, 6000).then(r => { if (!r.ok) throw new Error('config ' + r.status); return r.text(); })
-      .then(t => { const c = lerTexto(t); ls.set('ga_cfg', c); return c; });
+    const nova = busca(CFG, { cache: 'no-cache' }, 6000).then(r => { if (!r.ok) throw new Error('config ' + r.status); return r.text(); });
+    texto = nova.catch(() => '');
+    const lida = nova.then(t => { const c = lerTexto(t); ls.set('ga_cfg', c); return c; });
     /* quem já visitou não espera o arquivo; se ele mudou, vale na próxima abertura */
-    cfgP = guardada && guardada.projectId ? (nova.catch(() => {}), Promise.resolve(guardada)) : nova.catch(() => null);
+    cfgP = guardada && guardada.projectId ? (lida.catch(() => {}), Promise.resolve(guardada)) : lida.catch(() => null);
     return cfgP;
   }
+  /* código do Google Analytics (G-XXXX), se estiver no mesmo arquivo. Vazio = não mede nada */
+  const medicao = async () => { abreCfg(); return (/\bG-[A-Z0-9]{6,14}\b/.exec(await texto) || [''])[0]; };
   /* o painel sempre confere o arquivo antes de pedir o login */
   async function configFresca() {
     try { const r = await busca(CFG, { cache: 'no-cache' }, 6000); if (r.ok) { const c = lerTexto(await r.text()); ls.set('ga_cfg', c); cfgP = Promise.resolve(c); } } catch (e) { /* fica a guardada */ }
@@ -159,5 +162,5 @@ window.BANCO = (function () {
   })).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
 
   Object.defineProperty(api, 'rev', { get: () => rev, set: v => { rev = v; } });
-  return Object.assign(api, { config, configFresca, lerTexto, regras: CFG.replace(/[^/]*$/, 'regras.txt'), vitrine, estoque, acompanhar, foto, conteudo, guarda, traz, pendente });
+  return Object.assign(api, { config, configFresca, medicao, lerTexto, regras: CFG.replace(/[^/]*$/, 'regras.txt'), vitrine, estoque, acompanhar, foto, conteudo, guarda, traz, pendente });
 })();

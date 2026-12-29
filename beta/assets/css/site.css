@@ -511,11 +511,6 @@ main [id]{scroll-margin-top:84px}
 .v360 .hint svg{width:18px;height:18px;color:var(--gold);animation:swipe 1.6s ease-in-out infinite}
 @keyframes swipe{50%{transform:translateX(8px)}}
 .v360.used .hint{opacity:0}
-.v360:has(.v360-soon){aspect-ratio:auto;padding:16px 0}
-.v360-soon{text-align:center;padding:30px;max-width:460px}
-.v360-soon .turn{width:120px;height:120px;margin:0 auto 18px;border-radius:50%;border:2px dashed rgba(59,142,232,.5);display:grid;place-items:center;animation:spin 8s linear infinite}
-.v360-soon .turn svg{width:70px;color:var(--gold);animation:spin 8s linear infinite reverse}
-.v360-soon h3{font:400 32px var(--disp);margin-bottom:8px}
 @keyframes spin{to{transform:rotate(360deg)}}
 
 /* agendar */
@@ -738,3 +733,31 @@ body.has-bb .ftr{padding-bottom:110px}
 @keyframes bate{0%{transform:scale(1)}22%{transform:scale(.8)}50%{transform:scale(1.2)}72%{transform:scale(.95)}100%{transform:scale(1)}}
 @keyframes solta{40%{transform:scale(.84)}}
 .side .fav{width:44px;height:44px;align-self:center}.side .row .ico-btn{align-self:center}
+
+/* ---------- dado que a loja ainda não confirmou ---------- */
+.tag.ex{background:var(--warn);color:#1a1400;border-color:transparent}
+.aviso-ex{margin:0 0 22px;padding:14px 18px;border-radius:14px;border:1px solid rgba(255,207,51,.4);background:rgba(255,207,51,.08);color:#e9e2c8;font-size:15px;line-height:1.5}
+.aviso-ex b{color:var(--warn)}
+.side .aviso-ex{margin:0}
+.open-now.conf{letter-spacing:.08em;color:#e9e2c8}
+.open-now.conf i{background:var(--warn);box-shadow:0 0 12px var(--warn);flex:none}
+.card .pr small span{white-space:nowrap}
+.mais-ft{margin-top:14px}
+.mais-ft svg{width:18px;height:18px}
+
+/* ---------- contagem de visitas (só existe com o código do Google) ---------- */
+#medlink{display:none;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+.mede #medlink{display:inline}
+#medir{position:fixed;left:16px;bottom:16px;z-index:150;width:min(440px,calc(100% - 32px));padding:18px;border-radius:18px;background:#171b22;border:1px solid var(--line2);box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#medir p{margin:0 0 14px;font-size:15px;line-height:1.45;color:#d3dae3}
+#medir p b{display:block;margin-bottom:4px;color:var(--txt)}
+#medir div{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.perg .wa-float,.perg .buybar{visibility:hidden}
+
+/* ---------- conteúdo que aparece sem JavaScript (e para o Google) ---------- */
+.sem-js{padding:40px 0 60px}
+.sem-js h1{font-size:clamp(40px,8vw,72px);margin:14px 0 18px}
+.sem-js h2{font-size:32px;margin:36px 0 14px}
+.sem-js ul{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.sem-js li a,.sem-js p a{color:var(--gold);text-decoration:underline;text-underline-offset:3px}
+.sem-js img{max-width:100%;height:auto;border-radius:18px;margin:10px 0}

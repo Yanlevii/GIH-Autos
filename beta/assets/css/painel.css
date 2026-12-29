@@ -454,3 +454,10 @@ tr.salvo td{animation:salvo 1.8s var(--ease)}
 .pn-leva>div{flex:1 1 280px}
 .pn-leva h2{margin-bottom:6px;font-size:clamp(24px,2.4vw,30px);line-height:1.1}
 .pn-foot{display:flex;gap:10px 26px;flex-wrap:wrap}
+
+/* ---------- demonstração: aviso em toda tela ---------- */
+.pn-demo{margin:0 0 0 var(--lat);padding:11px clamp(24px,3vw,48px);background:var(--warn);color:#1a1400;font-size:14px;line-height:1.4}
+.pn-demo.solto{margin:16px 0;padding:12px 14px;border-radius:12px}
+@media (max-width:899px){.pn-demo:not(.solto){margin:64px 0 0;padding:10px var(--gut);font-size:13px}.pn-demo:not(.solto)+.pn-main{padding-top:20px}.no-form .pn-demo:not(.solto){margin-top:60px}}
+.nm .novo.ex{background:var(--warn);color:#1a1400}
+.pn-sw.conf{margin-top:12px}
