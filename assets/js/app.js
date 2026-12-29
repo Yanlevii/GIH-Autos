@@ -25,7 +25,7 @@
   const byId = id => M.find(m => m.id === id);
   /* carro da página estática (carro/<id>/), quando o endereço não diz outra coisa */
   const RAIZ = document.documentElement, FIXO = RAIZ.dataset.carro || '';
-  const rota = () => location.hash.replace(/^#\/?/, '') || (FIXO && /\/carro\//.test(location.pathname) ? 'carro/' + encodeURIComponent(FIXO) : '');
+  const rota = () => location.hash ? location.hash.replace(/^#\/?/, '') : FIXO && /\/carro\//.test(location.pathname) ? 'carro/' + encodeURIComponent(FIXO) : '';
   const idAtual = () => { const [p, a] = rota().split('/'); return p === 'carro' && a ? decodeURIComponent(a) : ''; };
   /* endereço para compartilhar: a página própria do carro, se ela existir */
   const linkDe = id => (RAIZ.dataset.paginas || '').split(' ').includes(id) ? new URL(`carro/${encodeURIComponent(id)}/`, document.baseURI).href : new URL('#/carro/' + encodeURIComponent(id), document.baseURI).href;
