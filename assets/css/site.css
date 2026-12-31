@@ -19,7 +19,7 @@
   color-scheme:dark;
 }
 *,*::before,*::after{box-sizing:border-box}
-html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+html{overflow-x:clip;scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--txt);font:400 16px/1.55 var(--body);overflow-x:hidden;-webkit-font-smoothing:antialiased}
 body.lock{overflow:hidden}
 img{max-width:100%;display:block}
@@ -738,3 +738,5 @@ body.has-bb .ftr{padding-bottom:110px}
 @keyframes bate{0%{transform:scale(1)}22%{transform:scale(.8)}50%{transform:scale(1.2)}72%{transform:scale(.95)}100%{transform:scale(1)}}
 @keyframes solta{40%{transform:scale(.84)}}
 .side .fav{width:44px;height:44px;align-self:center}.side .row .ico-btn{align-self:center}
+
+#sper button:disabled{display:none}

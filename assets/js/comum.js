@@ -15,7 +15,9 @@
   const num = n => (+n || 0).toLocaleString('pt-BR');
   const sem = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const pmt = (pv, taxaPct, n) => { const i = taxaPct / 100; return i === 0 ? pv / n : pv * i / (1 - Math.pow(1 + i, -n)); };
-  const parcelaFin = m => pmt(m.preco * 0.7, L.financiamento.taxaMes, L.financiamento.maxParcelas);
+  /* a parcela do anúncio já desconta a entrada: ela aparece sempre junto do valor */
+  const entrada = m => m.preco * L.financiamento.entrada / 100;
+  const parcelaFin = m => pmt(m.preco - entrada(m), L.financiamento.taxaMes, L.financiamento.maxParcelas);
   const parcelaCartao = m => pmt(m.preco, L.cartao.taxaMes, L.cartao.maxParcelas);
 
   /* ---------------- carro ---------------- */
@@ -24,18 +26,23 @@
   const nome = m => junta(m.marca, m.modelo);
   const nomeCompleto = m => junta(m.marca, m.modelo, m.versao, m.ano);
   const estiloNome = m => EST[m.estilo] ? EST[m.estilo].nome : '';
+  /* dado que a loja ainda não confirmou (data.js, "aConfirmar") */
+  const aConfirmar = m => Array.isArray(m.aConfirmar) ? m.aConfirmar : [];
+  const exemplo = m => aConfirmar(m).includes('preco') || aConfirmar(m).includes('carro');
+  const seloPendente = m => exemplo(m) ? '<span class="tag ex">Exemplo</span>' : aConfirmar(m).length ? '<span class="tag ex">Dados a confirmar</span>' : '';
   const ehNovo = m => !!m.criadoEm && Date.now() - m.criadoEm < 7 * 864e5;
 
   /* ---------------- fotos ---------------- */
-  /* nome de arquivo (assets/img/carros), data URL (enviada pelo painel) ou {f, t} */
+  /* nome de arquivo (assets/img/carros), data URL, {f, t} (enviada agora pelo painel) ou {id} (guardada no banco) */
+  const doBanco = f => f.id && !f.f;
   const isUrl = f => /^(data:|https?:|blob:)/.test(f);
   const asset = n => 'assets/img/carros/' + String(n).replace(/\.(jpe?g|png)$/i, '.webp');
-  const img = f => !f ? '' : typeof f === 'object' ? f.f : isUrl(f) ? f : asset(f);
-  const thumb = f => !f ? '' : typeof f === 'object' ? (f.t || f.f) : isUrl(f) ? f : asset(String(f).replace(/\.(jpe?g|png|webp)$/i, '-t.$1'));
+  const img = f => !f ? '' : typeof f === 'object' ? (doBanco(f) ? window.BANCO.foto(f.id, 'f') : f.f) : isUrl(f) ? f : asset(f);
+  const thumb = f => !f ? '' : typeof f === 'object' ? (doBanco(f) ? window.BANCO.foto(f.id, 't') : f.t || f.f) : isUrl(f) ? f : asset(String(f).replace(/\.(jpe?g|png|webp)$/i, '-t.$1'));
   /* a caixa é 4:3, como as fotos. Foto de outro formato aparece inteira,
      com ela mesma desfocada no fundo, em vez de cortada. */
   function encaixa(i) {
-    const box = i.closest('.ph,.gs,.gal-main'); if (!box || !i.naturalWidth) return;
+    const box = i.closest('.ph,.gs,.gal-main'); if (!box || !i.naturalWidth || window.BANCO.pendente(i)) return;
     const r = i.naturalWidth / i.naturalHeight / (4 / 3), outro = Math.abs(r - 1) > 0.05;
     i.classList.toggle('inteira', outro);
     if (outro) {
@@ -112,7 +119,7 @@
   /* ---------------- cartão do carro ---------------- */
   /* op.fav: está nos favoritos · op.previa: dentro do painel, sem link nem coração */
   function cardHTML(m, op = {}) {
-    const tags = [];
+    const tags = [seloPendente(m)];
     if (m.status === 'reservado') tags.push('<span class="tag r">Reservado</span>');
     if (m.status === 'vendido') tags.push('<span class="tag v">Vendido</span>');
     if (ehNovo(m) && m.status === 'disponivel') tags.push('<span class="tag n">Novo</span>');
@@ -129,7 +136,7 @@
         <h3>${esc(m.modelo) || (op.previa ? 'Modelo' : '')}</h3>
         ${m.versao ? `<span class="vs">${esc(m.versao)}</span>` : ''}
         <div class="meta">${m.ano ? `<span>${I.cal}${m.ano}</span>` : ''}${temKm ? `<span>${I.gauge}${num(m.km)} km</span>` : ''}${m.cambio ? `<span>${I.engine}${esc(m.cambio)}</span>` : ''}</div>
-        <div class="pr"><div><small>${m.status === 'vendido' ? 'Vendido' : m.preco ? `ou ${L.financiamento.maxParcelas}x de <em>${brl(parcelaFin(m))}</em>*` : 'À vista'}</small><b>${m.preco ? brl(m.preco) : op.previa ? 'Preço' : 'Consulte'}</b></div><span class="go">${I.arrow}</span></div>
+        <div class="pr"><div><small>${m.status === 'vendido' ? 'Vendido' : m.preco ? `${L.financiamento.maxParcelas}x de <em>${brl(parcelaFin(m))}</em><span> com ${L.financiamento.entrada}% de entrada*</span>` : 'À vista'}</small><b>${m.preco ? brl(m.preco) : op.previa ? 'Preço' : 'Consulte'}</b></div><span class="go">${I.arrow}</span></div>
       </div>
     </article>`;
   }
@@ -147,5 +154,5 @@
     tf = setTimeout(() => { el.classList.add('sai'); tf = setTimeout(() => el.remove(), 260); }, 1700);
   }
 
-  window.UI = { CHECK, festa, esc, brl, brl2, num, sem, pmt, parcelaFin, parcelaCartao, junta, nome, nomeCompleto, estiloNome, ehNovo, img, thumb, encaixa, I, SIL, fotoHTML, cardHTML };
+  window.UI = { CHECK, festa, esc, brl, brl2, num, sem, pmt, entrada, parcelaFin, parcelaCartao, aConfirmar, exemplo, junta, nome, nomeCompleto, estiloNome, ehNovo, img, thumb, encaixa, I, SIL, fotoHTML, cardHTML };
 })();

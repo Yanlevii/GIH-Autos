@@ -34,15 +34,22 @@
   const cardHTML = m => window.UI.cardHTML(m, { fav: favs.includes(m.id) });
 
   /* ---------------- filtros ---------------- */
+  const normalizarBusca = texto => sem(texto)
+    .replace(/(\d),(?=\d)/g, '$1.')
+    .replace(/\bvw\b/g, 'volkswagen')
+    .replace(/\bsedan\b/g, 'seda');
+  const naFaixa = (valor, faixa) =>
+    (faixa.min === 0 ? valor >= 0 : valor > faixa.min) && valor <= faixa.max;
+
   function filtrar() {
     let r = publicas();
     if (F.q) {
-      const termos = sem(F.q).split(/\s+/).filter(Boolean);
-      r = r.filter(m => { const alvo = sem([m.marca, m.modelo, m.versao, estiloNome(m), m.cambio, m.combustivel, m.cor, m.ano, m.motor].join(' ')); return termos.every(t => alvo.includes(t)); });
+      const termos = normalizarBusca(F.q).split(/\s+/).filter(Boolean);
+      r = r.filter(m => { const alvo = normalizarBusca([m.marca, m.modelo, m.versao, estiloNome(m), m.cambio, m.combustivel, m.cor, m.ano, m.motor].join(' ')); return termos.every(t => alvo.includes(t)); });
     }
     if (F.marca) r = r.filter(m => m.marca === F.marca);
     if (F.estilo) r = r.filter(m => m.estilo === F.estilo);
-    if (F.faixa) { const f = FX.find(x => x.id === F.faixa); r = r.filter(m => m.preco >= f.min && m.preco < f.max); }
+    if (F.faixa) { const f = FX.find(x => x.id === F.faixa); r = r.filter(m => naFaixa(m.preco, f)); }
     if (F.ano) r = r.filter(m => m.ano >= +F.ano);
     if (F.perfil) { const p = PF.find(x => x.id === F.perfil); r = r.filter(p.filtro); }
     const o = {
@@ -148,7 +155,7 @@
       <div class="sim-ctrl">
         ${m ? '' : `<div class="fld sel sim-pick"><label for="simmoto">Escolha o carro</label><select id="simmoto" data-c="simmoto"><option value="">Digitar o valor</option>${opts}</select></div>`}
         <div class="seg" role="tablist" aria-label="Forma de pagamento"><span class="pill"></span><button role="tab" data-a="simmodo" data-v="fin">Financiamento</button><button role="tab" data-a="simmodo" data-v="cartao">Cartão</button></div>
-        ${m ? '' : `<div class="rng"><div class="row"><label for="simvalor">Valor do carro</label><b id="simvalorv"></b></div><input type="range" id="simvalor" min="20000" max="300000" step="1000" data-c="simvalor"></div>`}
+        ${m ? '' : `<div class="rng"><div class="row"><label for="simvalor">Valor do carro</label><b id="simvalorv"></b></div><input type="range" id="simvalor" min="20000" max="300000" step="1" data-c="simvalor"></div>`}
         <div class="rng" id="simentbox"><div class="row"><label for="siment">Entrada</label><b id="simentv"></b></div><input type="range" id="siment" min="0" max="80" step="5" data-c="siment"></div>
         <div><div class="rng"><div class="row"><span>Parcelas</span></div></div><div class="parc" id="simparc"></div></div>
       </div>
@@ -191,7 +198,14 @@
     $$('.seg button', box.parentNode).forEach(b => b.classList.toggle('on', b.dataset.v === SIM.modo));
     const on = $('.seg button.on', box.parentNode), pill = $('.seg .pill', box.parentNode);
     if (on && pill) { pill.style.left = on.offsetLeft + 'px'; pill.style.width = on.offsetWidth + 'px'; }
-    const v = $('#simvalor'); if (v) { v.value = SIM.valor; v.style.setProperty('--p', ((SIM.valor - 20000) / (300000 - 20000) * 100) + '%'); $('#simvalorv').textContent = brl(SIM.valor); }
+    const v = $('#simvalor'); if (v) {
+      v.min = Math.min(20000, SIM.valor);
+      v.max = Math.max(300000, SIM.valor);
+      v.value = SIM.valor;
+      v.setAttribute('aria-valuetext', brl(SIM.valor));
+      v.style.setProperty('--p', ((SIM.valor - v.min) / (v.max - v.min) * 100) + '%');
+      $('#simvalorv').textContent = brl(SIM.valor);
+    }
     const e = $('#siment'); e.value = SIM.entrada; e.style.setProperty('--p', (SIM.entrada / 80 * 100) + '%');
     $('#simentbox').style.display = fin ? '' : 'none';
     const entrada = fin ? SIM.valor * SIM.entrada / 100 : 0;
@@ -227,7 +241,7 @@
   const qtd = (n, um, varios) => n + ' ' + (n === 1 ? um : varios);
   function acharHTML() {
     const P = publicas();
-    if (achar === 'preco') return `<div class="faixas stg in">${FX.map(f => { const n = P.filter(m => m.preco >= f.min && m.preco < f.max).length; return `<button class="fx" data-a="gofaixa" data-v="${f.id}" style="text-align:left" ${n ? '' : 'disabled'}><small>${n ? qtd(n, 'carro', 'carros') : 'nenhum agora'}</small><b>${f.nome}</b><span>${n ? 'Ver carros →' : '&nbsp;'}</span></button>`; }).join('')}</div>`;
+    if (achar === 'preco') return `<div class="faixas stg in">${FX.map(f => { const n = P.filter(m => naFaixa(m.preco, f)).length; return `<button class="fx" data-a="gofaixa" data-v="${f.id}" style="text-align:left" ${n ? '' : 'disabled'}><small>${n ? qtd(n, 'carro', 'carros') : 'nenhum agora'}</small><b>${f.nome}</b><span>${n ? 'Ver carros →' : '&nbsp;'}</span></button>`; }).join('')}</div>`;
     if (achar === 'momento') return `<div class="perfis stg in">${PF.map(p => [p, P.filter(p.filtro).length]).filter(x => x[1]).map(([p, n]) => `<button class="pf" data-a="goperfil" data-v="${p.id}" style="text-align:left"><span class="ic">${I[p.icone]}</span><b>${p.nome}</b><span>${qtd(n, 'opção', 'opções')} →</span></button>`).join('')}</div>`;
     return `<div class="styles stg in">${Object.entries(EST).map(([k, v]) => [k, v, P.filter(m => m.estilo === k).length]).filter(x => x[2]).map(([k, v, n], i) => `<button class="sty" data-a="goestilo" data-v="${k}" style="text-align:left"><i>0${i + 1}</i>${SIL}<b>${v.nome}</b><span>${v.desc} · ${n} no pátio</span></button>`).join('')}</div>`;
   }
@@ -407,8 +421,18 @@
   }
   function agendaUpdate(m) {
     const a = $('#agwa'); if (!a) return;
-    const d = $('#sdias .on'), p = $('#sper .on');
+    const d = $('#sdias .on');
+    if (!d) { a.removeAttribute('href'); return; }
     const dt = new Date(d.dataset.v + 'T12:00:00');
+    const [inicio, fim] = EXP[dt.getDay()] || [0, 0];
+    const turnos = $$('#sper button');
+    for (const turno of turnos) {
+      turno.disabled = turno.dataset.v === 'tarde' ? fim <= 13 : inicio >= 12 || fim <= inicio;
+      if (turno.disabled) turno.classList.remove('on');
+    }
+    const p = $('#sper .on') || turnos.find(turno => !turno.disabled);
+    if (!p) { a.removeAttribute('href'); return; }
+    p.classList.add('on');
     const quando = `${dt.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' })}, de ${p.dataset.v}`;
     a.dataset.quando = quando;
     a.href = wa(`Olá! Quero agendar uma visita para ver o ${m.marca} ${m.modelo} ${m.ano} no dia ${quando}.`);
@@ -429,6 +453,16 @@
   });
 
   /* ---------------- favoritos ---------------- */
+  function fecharPainel(id) {
+    const painel = $('#' + id);
+    if (!painel?.classList.contains('on')) return;
+    const abrir = id === 'drawer' ? '#favn' : '.burger';
+    $(abrir)?.closest('button')?.focus({ preventScroll: true });
+    painel.classList.remove('on');
+    painel.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('lock');
+  }
+
   function favRender() {
     const b = $('#favbody'); if (!b) return;
     const lst = favs.map(byId).filter(m => m && m.status !== 'preparando');
@@ -571,8 +605,8 @@
     bbio.observe(acts);
   }
   /* fotos aparecem suavemente quando terminam de carregar */
-  function markImgs(root) { $$('.card .ph img, .gal-main img, .mini .ph img', root).forEach(i => { if (i.complete && i.naturalWidth) { i.classList.add('ok'); encaixa(i); } }); }
-  document.addEventListener('load', e => { if (e.target.tagName === 'IMG') { e.target.classList.add('ok'); encaixa(e.target); } }, true);
+  function markImgs(root) { $$('.card .ph img, .gal-main img, .mini .ph img', root).forEach(i => { if (i.complete && i.naturalWidth && !window.BANCO.pendente(i)) { i.classList.add('ok'); encaixa(i); } }); }
+  document.addEventListener('load', e => { if (e.target.tagName === 'IMG' && !window.BANCO.pendente(e.target)) { e.target.classList.add('ok'); encaixa(e.target); } }, true);
   document.addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.classList.add('ok', 'err'); }, true);
   function after() {
     if (app.dataset.view !== 'moto') { document.body.classList.remove('has-bb'); if (bbio) { bbio.disconnect(); bbio = null; } }
@@ -596,6 +630,7 @@
   async function fotoPronta(el) {
     const i = $('img', el); if (!i) return;
     i.loading = 'eager';
+    if (window.BANCO.pendente(i)) return;
     if (!i.complete) await Promise.race([i.decode().catch(() => {}), new Promise(r => setTimeout(r, 200))]);
     if (i.naturalWidth) { i.classList.add('ok'); encaixa(i); }
   }
@@ -634,10 +669,10 @@
     const a = t.dataset.a, v = t.dataset.v;
     switch (a) {
       case 'fav': e.preventDefault(); e.stopPropagation(); toggleFav(t.dataset.id); break;
-      case 'favs': { const d = $('#drawer'); const on = !d.classList.contains('on'); d.classList.toggle('on', on); d.setAttribute('aria-hidden', String(!on)); document.body.classList.toggle('lock', on); break; }
-      case 'favs-close': $('#drawer').classList.remove('on'); document.body.classList.remove('lock'); break;
-      case 'menu': { const n = $('#mnav'); const on = !n.classList.contains('on'); n.classList.toggle('on', on); n.setAttribute('aria-hidden', String(!on)); document.body.classList.toggle('lock', on); break; }
-      case 'mclose': $('#mnav').classList.remove('on'); document.body.classList.remove('lock'); break;
+      case 'favs': { if ($('#drawer.on')) { fecharPainel('drawer'); break; } const d = $('#drawer'); const on = !d.classList.contains('on'); d.classList.toggle('on', on); d.setAttribute('aria-hidden', String(!on)); document.body.classList.toggle('lock', on); break; }
+      case 'favs-close': fecharPainel('drawer'); break;
+      case 'menu': { if ($('#mnav.on')) { fecharPainel('mnav'); break; } const n = $('#mnav'); const on = !n.classList.contains('on'); n.classList.toggle('on', on); n.setAttribute('aria-hidden', String(!on)); document.body.classList.toggle('lock', on); break; }
+      case 'mclose': fecharPainel('mnav'); break;
       case 'estilo': F.estilo = v; F.limite = PASSO(); refreshEstoque(); break;
       case 'goestilo': Object.assign(F, { estilo: v, faixa: '', perfil: '', limite: PASSO() }); irEstoque(); break;
       case 'achar': {
@@ -789,7 +824,7 @@
   });
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
-    $('#drawer')?.classList.remove('on'); $('#mnav')?.classList.remove('on'); document.body.classList.remove('lock');
+    fecharPainel('drawer'); fecharPainel('mnav');
   });
   addEventListener('resize', () => { if ($('#sim')) simUpdate(); if ($('.achar-seg')) pilula($('.achar-seg')); });
 
@@ -798,12 +833,43 @@
   $('.ld-emblem').innerHTML = EMBLEM;
   let booted = false;
   const boot = lista => { M = lista; booted = true; route(); };
-  (window.GIH ? window.GIH.estoque() : Promise.resolve(M)).then(boot, () => boot(M));
-  /* se a loja mudar o estoque no painel (outra aba), o site atualiza sozinho */
+  async function atualizarEstoque() {
+    const lista = await window.GIH.site();
+    if (!booted) { boot(lista); return; }
+    if (JSON.stringify(M) === JSON.stringify(lista)) return;
+    const y = scrollY;
+    M = lista;
+    if (SIM.carroId) {
+      const selecionado = byId(SIM.carroId);
+      if (selecionado?.status === 'disponivel') SIM.valor = selecionado.preco;
+      else { SIM.carroId = ''; SIM.valor = 35000; }
+    }
+    const campos = $$('#busca input, #trocaf input, #trocaf textarea').map(i => [i.id, i.value]);
+    app.dataset.view = '';
+    route();
+    for (const [id, valor] of campos) {
+      const campo = document.getElementById(id);
+      if (campo) campo.value = valor;
+    }
+    $$('.rv,.stg,.split', app).forEach(el => el.classList.add('in'));
+    scrollTo({ top: y, behavior: 'instant' });
+  }
+  function indisponivel() {
+    M = [];
+    booted = false;
+    app.innerHTML = '<main class="wrap notice"><h1>Estoque temporariamente indisponível</h1><p>Confira a conexão e tente novamente.</p><button class="btn pri">Tentar de novo</button></main>';
+    $('button', app).onclick = () => location.reload();
+  }
+  atualizarEstoque().catch(indisponivel);
   addEventListener('storage', e => {
-    if (e.key !== 'ga_rev' || !window.GIH) return;
-    window.GIH.estoque().then(lista => { const y = scrollY; M = lista; app.dataset.view = ''; route(); $$('.rv,.stg,.split', app).forEach(el => el.classList.add('in')); scrollTo({ top: y, behavior: 'instant' }); });
+    if (e.key === 'ga_rev') atualizarEstoque().catch(indisponivel);
   });
+  window.BANCO.config().then(c => {
+    if (c) window.BANCO.acompanhar(() => atualizarEstoque().catch(erro => {
+      indisponivel();
+      throw erro;
+    }));
+  }).catch(indisponivel);
   const hideLoader = () => setTimeout(() => { $('#loader').classList.add('out'); document.body.classList.add('ready'); setTimeout(() => $$('.hero [data-count]').forEach(countUp), 600); if ($('#sim')) simUpdate(); if ($('.achar-seg')) pilula($('.achar-seg')); }, RM ? 0 : 450);
   if (document.readyState === 'complete') hideLoader(); else addEventListener('load', hideLoader);
 })();

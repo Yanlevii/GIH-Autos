@@ -31,7 +31,7 @@ window.LOJA = {
     ['Sábado', '08h às 13h'],
     ['Domingo', 'Fechado'],
   ],
-  financiamento: { maxParcelas: 60, taxaMes: 1.79 },   // taxa de referência (demo)
+  financiamento: { entrada: 30, maxParcelas: 60, taxaMes: 1.79 },   // taxa de referência (demo)
   cartao: { maxParcelas: 18, taxaMes: 2.49 },          // taxa de referência (demo)
 };
 
@@ -130,8 +130,8 @@ window.ESTILOS = {
 
 window.FAIXAS = [
   { id: 'ate50',   nome: 'Até R$ 50 mil',       min: 0,      max: 50000 },
-  { id: '50a80',   nome: 'R$ 50 a 80 mil',      min: 50000,  max: 80000 },
-  { id: '80a130',  nome: 'R$ 80 a 130 mil',     min: 80000,  max: 130000 },
+  { id: '50a80',   nome: 'Mais de R$ 50 até 80 mil',      min: 50000,  max: 80000 },
+  { id: '80a130',  nome: 'Mais de R$ 80 até 130 mil',     min: 80000,  max: 130000 },
   { id: 'acima130',nome: 'Acima de R$ 130 mil', min: 130000, max: Infinity },
 ];
 
